@@ -1,0 +1,22 @@
+# SQLite
+data/*.db
+# Scraped data
+*.html
+*.json
+*.xml
+*.pdf
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+backend/.venv/
+venv
+.env
+.pytest_cache/
+.scratch/
+data/railalert.db
+data/sample_announcements/swr_518.json
+data/*.html data/*.json data/*.xml data/*.pdf
+tests/fixtures/

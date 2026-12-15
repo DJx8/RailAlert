@@ -1,0 +1,9 @@
+fastapi
+httpx
+beautifulsoup4
+pydantic
+sqlalchemy
+alembic
+pytest
+uvicorn[standard]
+lxml
