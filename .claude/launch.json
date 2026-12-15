@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "railalert-api",
+      "runtimeExecutable": "C:\\Projects\\RailAlert\\backend\\.venv\\Scripts\\uvicorn.exe",
+      "runtimeArgs": ["backend.api.server:app", "--port", "8000"],
+      "port": 8000
+    },
+    {
+      "name": "railalert-frontend",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "3000"],
+      "port": 3000
+    }
+  ]
+}
