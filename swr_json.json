@@ -1,0 +1,1130 @@
+
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Documents</title>
+<meta name="_csrf" content="J8n-RbSVzaM2xy1vnrzIiOHTXf9V9FEtQM1otDTg9n2qnMPGH6ucctairpIbpBRYq5H8vdS2cMdiwmcAd_hYgwPZlx-YqqL0" />
+<meta name="_csrf_header" content="X-CSRF-TOKEN" />
+
+
+
+
+
+
+
+
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" type="image/png" sizes="32x32" href="/publicView/assets/images/favicon-32x32.png">
+<link rel="stylesheet" href="/publicView/assets/css/bootstrap.min.css?v=1795088380836">
+<link rel="stylesheet" href="/publicView/assets/css/font-awesome.min.css?v=1795088380836">
+
+<link rel="stylesheet" href="/publicView/assets/css/style.css?v=1795088380836">
+
+<link rel="stylesheet" href="/publicView/assets/css/owl.carousel.min.css?v=1795088380836">
+<link rel="stylesheet" href="/publicView/assets/css/responsive.css?v=1795088380836">
+<link rel="stylesheet" href="/publicView/assets/css/lightbox.min.css?v=1795088380836">
+<link rel="stylesheet" href="/publicView/assets/css/jquery.mCustomScrollbar.css?v=1795088380836">
+<link rel="stylesheet" href="/publicView/assets/css/jquery-ui.css?v=1795088380836">
+<link rel="stylesheet" href="/publicView/assets/css/flexslider.css?v=1795088380836">
+<link rel="stylesheet" href="/publicView/assets/css/themeStyleSheet.css?v=1795088380836">
+<link rel="stylesheet" href="/publicView/assets/css/material.css?v=1795088380836">
+<link type="text/css" href="/admin/css/fontawesome.min.css?v=1795088380836" rel="stylesheet">
+
+<!-- <link rel="stylesheet" href="/admin/css/bootstrap.css"> -->
+
+<link rel="stylesheet" href="/admin/css/bootstrap.css?v=1795088380836">
+<!-- <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"> -->
+
+   
+ 
+
+    
+</head>
+<body id="bodyColor" class="blue">
+
+<div class="wrapper mn-left mn_pd_right">
+  <header id="header">
+    
+
+
+
+<input type="hidden" id="csrfTokens" value="J8n-RbSVzaM2xy1vnrzIiOHTXf9V9FEtQM1otDTg9n2qnMPGH6ucctairpIbpBRYq5H8vdS2cMdiwmcAd_hYgwPZlx-YqqL0" />
+<script type="text/javascript">
+
+</script>
+
+<input type="hidden" id="contextPaths" value="" />
+<input type="hidden" id="themeId"
+	value="" />
+<style>
+.searchContainer {
+	position: relative;
+}
+
+.language-option {
+	display: block !important;
+	padding: 8px;
+	font-size: 14px;
+}
+@media screen and (max-width:991px) {
+header.header-section > .container-fluid > .row {flex-wrap:wrap !important;}
+header.header-section .col-md-4 {order:1;}
+header.header-section .col-md-2 {order:2;}
+header.header-section .col-md-6 {order:3; flex:0 0 100% !important; max-width:100% !important; width:100% !important; display:block !important;}
+header.header-section .tp_s {display:flex !important; flex-wrap:wrap !important; align-items:center !important; justify-content:flex-start !important; width:100% !important; gap:10px 12px;}
+header.header-section .tp_s > .top-search-sec {order:1; flex:0 0 100% !important; width:100% !important; max-width:100% !important; margin:10px 0 0 !important; padding:0 !important; display:block !important;}
+header.header-section .tp_s > .top-search-sec .input-group, header.header-section .tp_s > .top-search-sec form, header.header-section .tp_s > .top-search-sec input {width:100% !important; max-width:100% !important;}
+header.header-section .tp_s > .ocrSearch {order:2; flex:0 0 auto; display:flex !important; margin:0 !important;}
+header.header-section .tp_s > .digital_logo {order:3; flex:0 0 auto; display:block !important; margin:0 !important;}
+header.header-section .tp_s > .digital_logo img {height:40px !important; width:auto !important;}
+html body button#togglemenus {position:absolute !important; top:-50px !important; right:12px !important; left:auto !important; margin:0 !important; z-index:10001;}
+.mainnav .navheader {position:relative; height:0 !important; min-height:0 !important; padding:0 !important;}
+body:has(.navs[style*="block"]) button#togglemenus, body:has(#togglemenus[aria-expanded="true"]) button#togglemenus {visibility:hidden !important;}
+}
+@media screen and (max-width:991px) {
+#nav > ul > li.addChield:not(.dd-open):hover > ul.childdata {display:none !important;}
+}
+@media screen and (max-width:991px) {
+.top-right-menu li:has(.bhashini-plugin-container), .bhashini-plugin-container {position:relative !important; z-index:100000 !important;}
+.bhashini-dropdown-content {z-index:100000 !important; width:240px !important; max-width:calc(100vw - 20px) !important; left:auto !important; right:-10px !important; overflow-x:hidden !important;}
+.bhashini-dropdown-content div {white-space:normal !important; word-break:break-word; overflow-wrap:anywhere;}
+body:has(.navs[style*="block"]) .top-right-menu li:has(.bhashini-plugin-container), body:has(.navs[style*="block"]) .bhashini-plugin-container,
+body:has(#togglemenus[aria-expanded="true"]) .top-right-menu li:has(.bhashini-plugin-container), body:has(#togglemenus[aria-expanded="true"]) .bhashini-plugin-container {z-index:auto !important;}
+}
+@media screen and (max-width:991px) {
+header.header-section .col-md-4 {flex:1 1 0% !important; max-width:none !important; width:auto !important; min-width:0;}
+header.header-section .col-md-2 {flex:0 0 auto !important; max-width:none !important; width:auto !important; position:static !important; margin-left:auto; display:flex !important; align-items:center;}
+header.header-section .col-md-2 .top-right-menu {margin-top:0 !important; height:auto;}
+header.header-section .col-md-2 .top-right-menu > ul {justify-content:flex-end !important;}
+}
+@media screen and (max-width:991px) {
+header.header-section {padding-bottom:0 !important; margin-bottom:0 !important;}
+header.header-section > .container-fluid > .row > .col-md-6 {padding-bottom:0 !important; margin-bottom:0 !important;}
+header.header-section .tp_s {margin:0 !important; padding:0 !important;}
+header.header-section .tp_s > .ocrSearch, header.header-section .tp_s > .digital_logo {height:44px !important; display:flex !important; align-items:center !important; margin:0 !important; padding:0 !important;}
+header.header-section .tp_s > .digital_logo img {max-height:40px !important; height:auto !important; width:auto !important;}
+html body button#togglemenus {top:-39px !important; width:32px !important; height:32px !important; min-width:32px !important; min-height:32px !important; line-height:32px !important; padding:0 !important; font-size:24px !important;}
+}
+@media screen and (max-width:767px) {
+header.header-section .main-logo {width:100% !important;}
+header.header-section .main-logo a {display:flex !important; align-items:center !important; gap:10px; text-decoration:none;}
+header.header-section .main-logo img {width:auto !important; height:56px !important; max-width:none !important; flex:0 0 auto; padding:0 !important; margin:0 !important;}
+header.header-section .main-logo a h2 {font-size:14px !important; line-height:1.3 !important; margin:0 !important;}
+header.header-section .main-logo a h2 span {font-size:13px !important; line-height:1.3 !important; margin:0 0 2px !important; display:block;}
+}
+@media screen and (max-width:420px) {
+header.header-section > .container-fluid {padding-left:10px !important; padding-right:10px !important;}
+header.header-section > .container-fluid > .row {margin-left:0 !important; margin-right:0 !important;}
+header.header-section > .container-fluid > .row > [class*="col-md-"] {padding-left:0 !important; padding-right:0 !important;}
+header.header-section .main-logo a {gap:6px;}
+header.header-section .main-logo img {height:44px !important;}
+header.header-section .main-logo a h2 {font-size:12px !important; line-height:1.25 !important;}
+header.header-section .main-logo a h2 span {font-size:11.5px !important; line-height:1.25 !important;}
+header.header-section .top-right-menu > ul > li {padding:0 7px !important; min-height:28px !important;}
+header.header-section .top-right-menu > ul > li:last-child {padding-right:0 !important;}
+header.header-section .top-right-menu ul li img, header.header-section .top-right-menu .bhashini-dropdown-btn svg {width:20px !important; height:auto;}
+header.header-section .tp_s > .top-search-sec input {height:40px !important; font-size:15px !important;}
+header.header-section .tp_s > .top-search-sec button {height:38px !important; padding:9px !important;}
+}
+/* "Go to Old Website" (Old Site Links master) */
+/* sits in the top-right corner without taking any height, so the header layout doesn't move */
+header.header-section > .container-fluid {position:relative;}
+header.header-section .old-site-bar {position:absolute; top:6px; right:65px; z-index:5; line-height:1;}
+header.header-section .old-site-btn {display:inline-flex; align-items:center; gap:7px; padding:3px 10px 3px 3px;
+	border:1.5px solid #162e6a; border-radius:8px; background:#d2dfff; color:#162e6a;
+	font-size:13px; font-weight:700; line-height:1.2; text-decoration:none; white-space:nowrap; outline:none;
+	transition:background-color .2s, color .2s, box-shadow .2s;}
+header.header-section .old-site-ico {display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px;
+	border-radius:50%; background:#162e6a; color:#fff; flex:0 0 auto; transition:background-color .2s, color .2s;}
+header.header-section .old-site-ext {flex:0 0 auto;}
+header.header-section .old-site-btn:hover, header.header-section .old-site-btn:focus-visible {background:#162e6a; color:#fff; text-decoration:none;
+	box-shadow:0 3px 10px rgba(11,93,90,.25);}
+header.header-section .old-site-btn:hover .old-site-ico, header.header-section .old-site-btn:focus-visible .old-site-ico {background:#fff; color:#0b5d5a;}
+header.header-section .old-site-btn:focus-visible {box-shadow:0 0 0 3px rgba(11,93,90,.35);}
+@media screen and (max-width:991px) {
+header.header-section .old-site-bar {position:static; display:flex; justify-content:flex-end; padding:4px 0 2px;}
+header.header-section .old-site-btn {font-size:12px; gap:6px;}
+header.header-section .old-site-ico {width:20px; height:20px;}
+header.header-section .old-site-ico svg {width:12px; height:12px;}
+}
+</style>
+		<meta name="site-name" content="South Western Railway(SWR)" />
+		<header class="header-section">
+			<div class="container-fluid">
+				
+				<div class="old-site-bar">
+					<a class="old-site-btn" href="https://oldswr.indianrailways.gov.in" target="_blank" rel="noopener noreferrer"
+						title="Old Website (opens in a new tab)">
+						<span class="old-site-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5v4h4M12 7.5V12l3 2"/></svg></span>
+						<span class="old-site-txt">Old Website</span>
+						<svg class="old-site-ext" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>
+					</a>
+				</div>
+				
+				<div class="row">
+					<div class="col-md-4">
+						<div class="main-logo">
+							
+								<a href="/"> <img src="/admin/images/emb.png"
+									alt="Logo">
+									<h2>
+										<span>Government of India</span> Ministry of Railways<br>South Western Railway
+									</h2>
+								</a>
+							
+						</div>
+					</div>
+
+					<div class="col-md-6">
+						<div
+							class="d-flex tp_s">
+							<div class="top-search-sec">
+								<div class="input-group">
+									<form action="/search" method="post"
+										id="globalsearchform">
+										<label for="search" class="sr-only">search</label><input
+											minlength="3" name="globalSearchInput" list="searchHints"
+											id="search" type="text" role="searchbox" aria-label="search"
+											placeholder="Keyword Search" autocomplete="off"
+											value="" required>
+										<datalist id="searchHints">
+										</datalist>
+
+										<ul class="autocomplete-list d-none" id="searchHintsList">
+										</ul>
+
+										<button type="submit">
+											<img src="/admin/img/search.png" alt="search" />
+										</button>
+									</form>
+								</div>
+
+							</div>
+							<div class="ocrSearch">
+								<a href="#" class="ocrBtn" onclick="goToSearch()">OCR Search</a>
+							</div>
+							<div class="digital_logo">
+								
+									<a href=""><img
+										src="/cms/image/1785931812262Logo_1.png/Logo"
+										alt="Logo"></a>
+								
+							</div>
+						</div>
+					</div>
+
+					<div class="col-md-2">
+						<div class="top-right-menu">
+							<ul>
+								<li>
+								<a href="#mainContent"
+								id="skipToMain"
+								title="Skip to Main Content"
+								aria-label="Skip to Main Content">
+								 <img src="/admin/img/1.png" alt="Skip to Main Content" />
+								 </a>
+								 </li>
+									<div class="bhashini-plugin-container"></div>
+								</li>
+								<li>
+									<button class="accessibility" onclick="openNav()"
+										aria-label="Open accessibility panel">
+										<img src="/admin/img/3.png"
+											alt="" />
+									</button>
+									<div id="mySidenav" class="sidenav" role="dialog"
+										aria-modal="true" aria-hidden="true">
+										<h2>
+											<img src="/admin/img/3.png"
+												alt="" /> Accessibility Controls
+										</h2>
+										<a href="javascript:void(0)" class="closebtn"
+											onclick="closeNav()" aria-label="Close accessibility panel">&times;</a>
+										<div class="a11y-row a11y-row-top">
+											<span id="a11yOversizedLabel">Oversized Widget</span>
+											<button type="button" id="a11yOversized" class="a11y-switch" role="switch" aria-checked="false" aria-labelledby="a11yOversizedLabel"><span class="a11y-switch-knob"></span></button>
+										</div>
+										<div class="d-flex align-items-baseline gap10">
+											<button type="button" name="font_large" value="A"
+												onClick="set_font_size('normal');" id="font_large"
+												title="Normal Font Size"
+												class="resize-text fontScaler large font-large"
+												style="margin-right: 0px !important;">Resize Text</button>
+											<button id="resetTheme"
+												class="resize-text fontScaler large font-large"
+												style="display: none; width: inherit; padding: 8px 12px !important">Reset</button>
+										</div>
+										<ul class="butt_invt">
+											<li>
+												<button class="dark_contrst" aria-pressed="false"
+													aria-label="Enable dark contrast">
+													<img
+														src="/admin/img/001.png"
+														alt="" /><span>Dark Contrast</span>
+												</button>
+												<button class="light_contrst" style="display: none;">
+													<img
+														src="/admin/img/001.png"
+														alt="logo" /><span>Light Contrast</span>
+												</button>
+											</li>
+											<li>
+												<button class="invert" aria-label="Invert page colors">
+													<img
+														src="/admin/img/01.png"
+														alt="" /><span>Invert</span>
+												</button>
+											</li>
+											<li>
+												<button class="saturation" aria-label="Reduce saturation">
+													<img
+														src="/admin/img/02.png"
+														alt="" /><span>Saturation</span>
+												</button>
+											</li>
+											<li>
+												<button type="button" name="font_larger" value="A+"
+													onClick="set_font_size('increase');" id="font_larger"
+													title="Increase Font Size" aria-label="Increase text size"
+													class="text_size_inc fontScaler largest font-largest">
+													<img
+														src="/admin/img/03.png"
+														alt="" /><span>Text Size Increase</span>
+												</button>
+											</li>
+											<li>
+												<button type="button" name="font_normal" value="A-"
+													onClick="set_font_size('decrease');" id="font_normal"
+													aria-label="Decrease text size" title="Decrease Font Size"
+													class="text_size_dec fontScaler normal font-normal current">
+													<img
+														src="/admin/img/04.png"
+														alt="" /><span>Text Size Decrease</span>
+												</button>
+											</li>
+											<li>
+												<button class="heighlight_link"
+													aria-label="Highlight all links">
+													<img
+														src="/admin/img/05.png"
+														alt="" /><span>Highlight Links</span>
+												</button>
+
+												<button class="unheighlight_link"
+													aria-label="Unhighlight Links" style="display: none;">
+													<img
+														src="/admin/img/05.png"
+														alt="" /><span>Unhighlight Links</span>
+												</button>
+
+											</li>
+											<li>
+												<button class="hide_img" aria-label="Hide all images">
+													<img
+														src="/admin/img/06.png"
+														alt="" /><span>Hide Images</span>
+												</button>
+												<button class="show_img" aria-label="show all images"
+													style="display: none;">
+													<img
+														src="/admin/img/06.png"
+														alt="" /><span>show Images</span>
+												</button>
+											</li>
+											<li>
+												<button class="default_cursor" aria-label="Restore cursor">
+													<img
+														src="/admin/img/07.png"
+														alt="" /><span>Default Cursor</span>
+												</button>
+												<button class="increase_cursor" aria-label="Restore cursor"
+													style="display: none;">
+													<img
+														src="/admin/img/07.png"
+														alt="" /><span>Increased Cursor Size</span>
+												</button>
+											</li>
+											<li>
+												<button type="button" aria-label="Text Spacing" aria-pressed="false" class="a11y_spacing">
+													<svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M6 9l-3 3 3 3"/><path d="M18 9l3 3-3 3"/></svg>
+													<span>Text Spacing</span>
+												</button>
+											</li>
+											<li>
+												<button type="button" aria-label="Line Height" aria-pressed="false" class="a11y_lineheight">
+													<svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16"/><path d="M2 6l2-2 2 2"/><path d="M2 18l2 2 2-2"/><path d="M10 6h11"/><path d="M10 12h11"/><path d="M10 18h11"/></svg>
+													<span>Line Height</span>
+												</button>
+											</li>
+											<li>
+												<button type="button" aria-label="Pause Animations" aria-pressed="false" class="a11y_pause">
+													<svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M10 9v6"/><path d="M14 9v6"/></svg>
+													<span>Pause Animations</span>
+												</button>
+											</li>
+											<li>
+												<button type="button" aria-label="Dyslexia Friendly" aria-pressed="false" class="a11y_dyslexia">
+													<svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5h4a5 5 0 0 1 0 10H4"/><path d="M15 19V8a3 3 0 0 1 3-3h2"/><path d="M13 11h6"/></svg>
+													<span>Dyslexia Friendly</span>
+												</button>
+											</li>
+											<li>
+												<button type="button" aria-label="Tooltips" aria-pressed="false" class="a11y_tooltips">
+													<svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 8h.01"/><path d="M12 11v3"/></svg>
+													<span>Tooltips</span>
+												</button>
+											</li>
+											<li>
+												<button type="button" aria-label="Text Align" aria-pressed="false" class="a11y_align">
+													<svg aria-hidden="true" focusable="false" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M3 10h12"/><path d="M3 14h18"/><path d="M3 18h12"/></svg>
+													<span>Text Align</span>
+												</button>
+											</li>
+										</ul>
+										<div class="a11y-extra">
+											<button type="button" id="a11yResetAll" class="a11y-reset-all">
+												<svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
+												<span>Reset All Accessibility Settings</span>
+											</button>
+											<div class="a11y-position">
+												<button type="button" id="a11yPosToggle" class="a11y-pos-toggle" aria-expanded="false" aria-controls="a11yPosOptions">
+													<svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+													<span>Move/Hide Accessibility Widget</span>
+													<svg class="a11y-caret" aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+												</button>
+												<fieldset id="a11yPosOptions" class="a11y-pos-options" hidden>
+													<legend class="a11y-sr">Accessibility widget position</legend>
+													<label><span>Left</span><input type="radio" name="a11yPos" value="left"></label>
+													<label><span>Right</span><input type="radio" name="a11yPos" value="right" checked></label>
+													<label><span>Hide</span><input type="radio" name="a11yPos" value="hide"></label>
+													<p class="a11y-hint">Press Alt + A to show the accessibility button again.</p>
+												</fieldset>
+											</div>
+										</div>
+									</div>
+								</li>
+
+							</ul>
+						</div>
+					</div>
+				</div>
+			</div>
+		</header>
+
+<script type="text/javascript">
+  function findTopInfoHeader(){
+	  const contentType = 'page';
+	  var contentTypeId = '';
+	  const location = 'cms';
+	  if(location == '' || location == '' ){
+	      return false;
+	   }
+
+	  if(contentTypeId == ''){
+		  contentTypeId = 420;
+	  }
+	  if(contentType == ''){
+		  contentType = 'All';
+	  }
+  	$.ajax({
+ 	    type: "GET",
+ 	    url: "/"+location+"/logos?id="+contentTypeId+"&contentType="+contentType,
+ 	    processData: false,
+ 	    contentType: false,
+ 	    cache: false,
+ 	    success: function(response, textStatus, jqXHR) {
+ 	          if(response != null){
+ 	        	 var header = "";
+ 	        	 let nt=false;
+ 	        		   if(response !=null && response !=""){
+ 	        			  header +='<a href="">'+response.leftLogoImage+'</a>';
+ 	        			  $("#headerData").append(header);
+ 	        			  $("#rightHeaderData").append(response.rightLogoImage);
+
+ 	        		   }
+
+ 	             }
+ 	    },
+ 	    error: function(jqXHR, textStatus, errorThrown) {
+ 	    	alert(data.failure);
+ 	    }
+ 	});
+}
+</script>
+<noscript class="d-none"></noscript>
+<script>
+	function escapeRegExp(text) {
+		return text.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\$&');
+	}
+
+	const ignoreClasses = ['no-search', 'header', 'footer'];
+	const ignoreIds = ['nav', 'footerContainer'];
+
+	function removeHighlights() {
+		const highlights = document.querySelectorAll('.highlight');
+		highlights.forEach(el => {
+			const parent = el.parentNode;
+			parent.replaceChild(document.createTextNode(el.textContent), el);
+			parent.normalize();
+		});
+	}
+
+	function shouldIgnore(node) {
+		let current = node.parentNode;
+		while (current && current !== document.body) {
+			if (ignoreIds.includes(current.id)) return true;
+			if (current.classList && [...current.classList].some(cls => ignoreClasses.includes(cls))) return true;
+			current = current.parentNode;
+		}
+		return false;
+	}
+
+	function highlightText(term) {
+		if (!term) return;
+
+		const regex = new RegExp(escapeRegExp(term), 'gi');
+		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+			acceptNode: function (node) {
+				const tag = node.parentNode?.nodeName;
+				if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'IFRAME'].includes(tag)) return NodeFilter.FILTER_REJECT;
+				if (shouldIgnore(node)) return NodeFilter.FILTER_REJECT;
+				return NodeFilter.FILTER_ACCEPT;
+			}
+		});
+
+		const nodes = [];
+		while (walker.nextNode()) {
+			nodes.push(walker.currentNode);
+		}
+
+		nodes.forEach(node => {
+			const matches = [...node.nodeValue.matchAll(regex)];
+			if (matches.length === 0) return;
+
+			const span = document.createElement('font');
+			const fragment = document.createDocumentFragment();
+			let lastIndex = 0;
+
+			matches.forEach(match => {
+				const index = match.index;
+				const before = node.nodeValue.slice(lastIndex, index);
+				if (before) fragment.appendChild(document.createTextNode(before));
+
+				const highlight = document.createElement('font');
+				highlight.className = 'highlight';
+				highlight.textContent = match[0];
+				fragment.appendChild(highlight);
+
+				lastIndex = index + match[0].length;
+			});
+
+			const after = node.nodeValue.slice(lastIndex);
+			if (after) fragment.appendChild(document.createTextNode(after));
+
+			span.appendChild(fragment);
+			node.parentNode.replaceChild(span, node);
+		});
+	}
+
+	function handleSearch() {
+		const value = $("#search").val().trim();
+		removeHighlights();
+		if (value.length > 0) highlightText(value);
+	}
+
+	document.getElementById('search').addEventListener('input', function () {
+		const cleaned = cleanInput(this.value);
+		 this.value = cleaned;
+		 handleSearch();
+
+		});
+
+	function cleanInput(input) {
+		 return input.replace(/[^a-zA-Z0-9 ]/g, '');
+		}
+
+	function goToSearch() {
+	  const query = document.getElementById("search").value;
+	  if(query.length >= 3) {
+	    window.location.href = "/pdf/searchfromPdf?descriptionInput=" + encodeURIComponent(query);
+	  } else {
+		  window.location.href = "/pdf/searchfromPdf";
+	  }
+	}
+
+</script>
+<noscript class="d-none"></noscript>
+<script>
+function toTitleCase(str) {
+	  return str
+	    .toLowerCase()
+	    .replace(/\b\w/g, char => char.toUpperCase());
+	}
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("search");
+    const listElement = document.getElementById("searchHintsList");
+
+    let hintsLoaded = false;
+
+    searchInput.addEventListener("focus", function () {
+      if (!hintsLoaded) {
+        fetch('/hints')
+          .then(response => response.json())
+          .then(hints => {
+            listElement.innerHTML = "";
+            hints.forEach(keyword => {
+              const li = document.createElement("li");
+              li.textContent = toTitleCase(keyword);
+              li.addEventListener("mousedown", function () {
+
+                searchInput.value = toTitleCase(keyword);
+                listElement.classList.add("d-none");
+              });
+              listElement.appendChild(li);
+            });
+            listElement.classList.remove("d-none");
+            hintsLoaded = true;
+          })
+          .catch(err => console.error("Failed to load hints:", err));
+      } else {
+        listElement.classList.remove("d-none");
+      }
+    });
+
+    document.addEventListener("click", function (e) {
+      if (!searchInput.contains(e.target) && !listElement.contains(e.target)) {
+        listElement.classList.add("d-none");
+      }
+    });
+
+  });
+</script>
+<noscript class="d-none"></noscript>
+<script>
+	document.getElementById("globalsearchform").addEventListener("submit", function(event) {
+		const searchInput = document.getElementById("search");
+		if (searchInput.value.length < 3) {
+			alert("Please enter at least 3 characters.");
+			event.preventDefault();
+		}
+	});
+</script>
+
+<noscript class="d-none"></noscript>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const skipBtn = document.getElementById("skipToMain");
+
+    skipBtn.addEventListener("click", function(e){
+
+        e.preventDefault();
+
+        const main = document.getElementById("mainContent");
+
+        if(main){
+
+            if(!main.hasAttribute("tabindex")){
+                main.setAttribute("tabindex","-1");
+            }
+
+            main.focus();
+
+            main.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+
+    });
+
+});
+</script>
+
+    
+      
+        
+          <div class="mainnav"><div class="container-fluid nv_cont"><div class="navheader">
+            <div id="main1">
+              <button class="openbtn" onClick="openNav()">
+                <img src="/publicView/assets/images/togge-btn.png" alt="">
+              </button>
+            </div>
+            <button id="togglemenus"><i class="fa fa-bars"></i></button>
+            <nav id="nav" class="navs"><button class="close_nv" style="display:none;" aria-label="Close main Menu" aria-controls="navMenu" aria-expanded="false">
+                <img src="/admin/images/close.svg" alt="Close Menu">
+            </button><ul><li class='addChield active'><a href='/'>home</a></li><li class='addChield active'><a href='#'>Ministry </a><ul class='childdata'><li class='addChield active'><a href='/ministry/about-us'>about-us </a></li><li class='addChield active'><a href='/ministry/custom/Overview'>Overview </a></li><li class='addChield active'><a href='/ministry/custom/GM’s Message'>GM’s Message </a></li><li class='addChield active'><a href='/ministry/custom/General Manager'>General Manager </a></li><li class='addChield active'><a href='/ministry/our-team'>our-team </a></li><li class='addChield active'><a href='/ministry/our-organisation'>our-organisation </a></li><li class='addChield active'><a href='/ministry/our-performance'>our-performance </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/ministry/our-division'>Our Division </a><ul class='childdata'><li class='addChield active'><a href='https://swr.indianrailways.gov.in/ministry/our-division/view/688'>Hubballi Division </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/ministry/our-division/view/687'>Bengaluru Division </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/ministry/our-division/view/689'>Mysuru Division </a></li></ul></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/ministry/our-department'>Our Department </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/ministry/workshop'>Workshops </a><ul class='childdata'><li class='addChield active'><a href='https://swr.indianrailways.gov.in/ministry/workshop/view/578'>Carrige Repair Workshop Hubballi </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/ministry/workshop/view/579'>Central Workshop Mysuru </a></li></ul></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/ministry/custom/Construction%20Organisation'>Construction Organisation </a></li></ul></li><li class='addChield active'><a href='#'>Offerings </a><ul class='childdata'><li class='addChield active'><a href='/offerings/schemes-and-services'>schemes-and-services </a></li><li class='addChield active'><a href='/offerings/vacancies'>vacancies </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/offerings/ir-personnel'>IR Personnel </a></li><li class='addChield active'><a href='/offerings/tenders'>tenders </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/offerings/tenders-related'>Tenders Related </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/offerings/training-centre'>Training Centres </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/oldLoas'>Details of Old LoAs at a Glance </a></li></ul></li><li class='addChield active'><a href='#'>Documents </a><ul class='childdata'><li class='addChield active'><a href='/documents/reports'>reports </a></li><li class='addChield active'><a href='/documents/act-and-policies'>act-and-policies </a></li><li class='addChield active'><a href='/documents/press-release'>Press Release </a></li><li class='addChield active'><a href='/documents/publications'>publications </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/documents/custom/News%20&%20Announcements'>News & Announcements </a></li></ul></li><li class='addChield active'><a href='#'>Media </a><ul class='childdata'><li class='addChield active'><a href='/media/photos'>Photos </a></li><li class='addChield active'><a href='/media/videos'>Videos </a></li></ul></li><li class='addChield active'><a href='#'>Connect </a><ul class='childdata'><li class='addChield active'><a href='https://swr.indianrailways.gov.in/connect/directory'>Directory </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/connect/rti'>RTI </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/connect/custom/system Map'>System Map </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/connect/vendor-information'>Vendor Information </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/connect/grievances'>Grievance Redressal </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/connect/custom/Corporate%20Social%20Responsibility'>Corporate Social Responsibility </a></li><li class='addChield active'><a href='https://safety.indianrail.gov.in/sims/publicInfoAccidentSelectionList'>Public Information Regarding Train Accident </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/connect/custom/Immovable%20Property%20Returns%20(IPR)'>Immovable Property Returns (IPR) </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/connect/custom/Safety%20Information'> Safety Information </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/connect/custom/Tourism'>Tourism </a></li><li class='addChield active'><a href='https://swr.indianrailways.gov.in/connect/trainEnquiryReports'>Train Accidents Inquiry Reports </a></li></ul></li></ul></nav>
+          </div></div></div>
+        
+      
+    
+  </header>
+
+  
+
+
+
+
+
+
+
+<section class="inner-banner">
+    <img src="/admin/images/ministry-inner-banner.jpg" alt="inner-banner-img" />
+    <div class="container">
+        <div class="inner_heading_banner">
+            <ul>
+                <li><a href="">Home</a></li>
+                <li>
+                    <a href="/documents">
+                        <u>documents</u>
+                    </a>
+                </li>
+                
+                    <li>Documents</li>
+                
+            </ul>
+            <h2>Documents</h2>
+        </div>
+    </div>
+</section>
+
+<section class="inner_menu">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="inner_menu_sec">
+                    <ul class="int_menu" id="innerMenu">
+                        
+                            
+                            
+                                
+                                <li class="btn "><a href="/ministry/about-us">About us</a></li>
+                                <li class="btn "><a href="/ministry/our-team">Our Team</a></li>
+                                <li class="btn "><a href="/ministry/our-organisation">Our Organisation</a></li>
+                                <li class="btn "><a href="/ministry/department">Department</a></li>
+                                <li class="btn "><a href="/ministry/workshop">Workshop</a></li>
+                                <li class="btn "><a href="/ministry/division">Division</a></li>
+                            
+                        
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+  <section class="org_sec orgblock-container" id="wrapper">
+    <div class="container">
+
+      <!-- Search bar -->
+      <div class="row mb-3">
+        <div class="col-md-8">
+          <div class="search_bx">
+            <input class="form-control" type="text" placeholder="Search..."
+              id="txtSearch" oninput="filterCards(this.value)" />
+            <img class="src_fl" src="/admin/images/search.svg" alt="search" />
+          </div>
+        </div>
+        
+      </div>
+
+      <!-- Not-found message -->
+      
+
+      <!-- Page cards -->
+      <div class="row" id="pmCardGrid">
+        
+          
+          
+            <div class="col-md-12 text-center py-5 text-muted">No content available.</div>
+          
+        
+      </div>
+
+      <!-- Archived link -->
+      
+
+    </div>
+  </section>
+
+  
+
+
+
+
+
+
+
+
+
+<div class="container page-source-wrap">
+    <div class="page-source-line">
+        
+            <span><strong>Source :</strong> South Western Railway</span>
+        
+        
+            <span><strong>Last Reviewed :</strong> 15-12-2026</span>
+        
+    </div>
+</div>
+<style>
+.page-source-wrap { display: flex; justify-content: flex-end; padding-top: 18px; padding-bottom: 18px; }
+.page-source-line { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 22px; font-size: 14px; color: #333; text-align: right; }
+.page-source-line strong { color: #1a3a7a; }
+</style>
+
+<footer id="footer">
+    <div class="footer-top">
+      <div class="container-fluid bd_btm">
+        <div class="row">
+          <div class="col-sm-8">
+          	<div class="ft-cont">
+          		<h2>Useful Links</h2>
+          		<ul class='addChield'><li class='addChield'><a href='https://swr.indianrailways.gov.in/media/photos?archive=true' ><i class="fa fa-angle-right" aria-hidden="true"></i> Archives</a></li><li class='addChield'><a href='https://swr.indianrailways.gov.in/footer/related-links' ><i class="fa fa-angle-right" aria-hidden="true"></i> Related Links</a></li><li class='addChield'><a href='https://swr.indianrailways.gov.in/footer/website-policies' ><i class="fa fa-angle-right" aria-hidden="true"></i> Website Policies</a></li><li class='addChield'><a href='https://swr.indianrailways.gov.in/footer/website-sitemap' ><i class="fa fa-angle-right" aria-hidden="true"></i> Sitemap</a></li><li class='addChield'><a href='https://swr.indianrailways.gov.in/footer/help' ><i class="fa fa-angle-right" aria-hidden="true"></i> Help</a></li></ul>
+          	</div>
+		  </div>
+          <div class="col-sm-4"> 
+		    <div class="sociables-icon">
+
+    <span>Subscribe for Updates</span>
+
+    
+    
+
+    
+    
+
+    
+    
+
+    
+    
+
+</div>
+		    <div class="my-gv">
+		        <a href="https://www.mygov.in/" onclick="return confirmAndOpen(this.href);" class="external-link">
+		            <img alt="icon" src="/admin/images/mygovmerisarkar.png" />
+		        </a>
+		        <a href="https://www.india.gov.in/" onclick="return confirmAndOpen(this.href);" class="external-link">
+		            <img alt="icon" src="/admin/images/indiaportal.svg" />
+		        </a>
+		    </div>
+		  </div>
+        </div>
+      </div>
+    </div>
+	<div class="footer-bottom">
+	     <div class="container-fluid">
+	         <div class="row d-flex align-items-center">
+	          
+	                 <div class="col-md-6">
+		    
+		        <div class="update-info">
+		            
+		        </div>
+	        
+	     </div>
+	             <div class="col-md-6">
+	                 <div class="update-info text-right"> <span>Number of visitors: <strong>221964</strong></span> | Last Updated On: 15-12-2026</div>
+	             </div>
+	         </div>
+	  
+	
+	     <div>
+	            <p class="footer-desc" style="max-width: 100%;text-align: center !important;font-size: 95% !important; margin-top: 20px;}">
+	           This Indian Railways Portal is developed with the objective of providing a single window access to information and services being provided by various Indian Railways entities. The content in this portal is the result of a collaborative effort of various Indian Railways entities and departments maintained by CRIS, Ministry of Railways, Government of India.
+	           </p>
+	     </div>
+	        </div>
+	 </div>
+ </footer>
+    <button onclick="topFunction()" id="myBtn" title="Go to top"><img src="/admin/images/arrow.svg" alt="img" /></button>
+  </footer>
+  <script>
+    function confirmAndOpen(url) {
+        const confirmOpen = confirm("You are about to open an external website. Do you want to continue?");
+        if (confirmOpen) {
+            window.open(url, '_blank');
+        }
+        return false;
+    }
+</script>
+
+
+<script initial_preferred_language = "hi" src="https://translation-plugin.bhashini.co.in/v3/website_translation_utility.js"></script>
+<style>
+.footer-desc{
+    color:#fff;
+    font-size:14px;
+    line-height:22px;
+    margin:10px 0;
+    max-width:95%;
+}
+</style>
+
+</body>
+</html>
+<script src="/admin/js/input-guard.js"></script>
+
+</div>
+<script src="/publicView/assets/js/jquery-3.4.1.min.js?v=1795088380836"></script>
+<script src="/publicView/assets/js/bootstrap.min.js?v=1795088380836"></script>
+<script src="/publicView/assets/js/popper.min.js?v=1795088380836"></script>
+<script src="/publicView/assets/js/jquery.flexslider.js?v=1795088380836"></script>
+<script src="/publicView/assets/js/main.js?v=1795088380836"></script>
+<script src="/publicView/assets/js/owl.carousel.js?v=1795088380836"></script>
+<script src="/publicView/assets/js/jquery.easy-ticker.js?v=1795088380836"></script>
+<script src="/publicView/assets/js/jquery.easing.min.js?v=1795088380836"></script>
+<script src="/publicView/assets/js/lightbox.min.js?v=1795088380836"></script>
+<script src="/publicView/assets/js/jquery.mCustomScrollbar.js?v=1795088380836"></script>
+<script src="/publicView/assets/js/jquery-ui.js?v=1795088380836"></script>
+<script src="/publicView/assets/js/ticker_custom.js?v=1795088380836"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+function externalLinkPopUp(externalLink){
+    Swal.fire({
+        title: '',
+        text: 'This would take you to an external website that opens in a new tab. Do you want to continue anyway?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Yes, proceed',
+        cancelButtonText: 'No, cancel',
+        confirmButtonColor: '#68a477',
+        cancelButtonColor: '#dc3545'
+    }).then((result) => {
+        if (result.isConfirmed) {
+        	window.open(externalLink, "_blank");
+
+        }
+    });
+    return false;
+}
+</script>
+<script>
+$(document).ready(function () {
+	  // Show/hide button on scroll
+	  $(window).scroll(function () {
+	    if ($(this).scrollTop() > 100) {
+	      $('#scrollTopBtn').fadeIn();
+	    } else {
+	      $('#scrollTopBtn').fadeOut();
+	    }
+	  });
+
+	  // Scroll to top on click
+	  $('#scrollTopBtn').click(function () {
+	    $('html, body').animate({ scrollTop: 0 }, 600);
+	    return false;
+	  });
+	});
+
+</script>
+<script>
+$(document).ready(function () {
+	  $(window).scroll(function () {
+	    if ($(this).scrollTop() > 115) {
+	      $('.mainnav').addClass('scrolled');
+	    } else {
+	      $('.mainnav').removeClass('scrolled');
+	    }
+	  });
+	});
+</script>
+  <script>
+  $(function(){
+	  var mq = window.matchMedia('(max-width: 768px)');
+	  var tappedOnce = null;
+
+	  function bindMobileMenu(){
+	    $(document).off('click.mobileToggle', '.navs ul li.addChield');
+
+	    if (mq.matches) {
+	      // Mobile behavior
+	      $(document).on('click.mobileToggle', '.navs ul li.addChield', function(e){
+	        var $a = $(this);
+	        var $li = $a.closest('li');
+	        var $target = $li.children('.childdata').first();
+
+	        // Only handle if submenu exists
+	        if ($target.length) {
+	          if (tappedOnce === this) {
+	            // Second tap â let link work
+	            tappedOnce = null;
+	            return true; 
+	          } else {
+	            // First tap â open submenu, stop navigation
+	            e.preventDefault();
+	            tappedOnce = this;
+	            $li.siblings().children('.childdata').removeClass('drop').slideUp(200);
+	            $target.slideToggle(200).toggleClass('drop');
+	          }
+	        }
+	      });
+
+	      // Reset tappedOnce if click outside menu
+	      $(document).on('click.mobileToggleOutside', function(e){
+	        if (!$(e.target).closest('.navs').length) {
+	          tappedOnce = null;
+	        }
+	      });
+
+	    } else {
+	      // Desktop â no special handling, links work as normal
+	      tappedOnce = null;
+	    }
+	  }
+
+	  bindMobileMenu();
+	  if (mq.addEventListener) mq.addEventListener('change', bindMobileMenu);
+	  else mq.addListener(bindMobileMenu);
+	  $(window).on('resize', bindMobileMenu);
+	});
+
+  </script>
+  <script>
+  $(document).on('click', '.close_nv', function() {
+	    $('.navs').addClass('nv_b');
+	});
+  </script>
+  <script>
+  $(document).on('click', '#togglemenus', function() {
+	    $('.navs').removeClass('nv_b');
+	});
+  </script>
+  <script>
+  $(function() {
+	  $("#nav li").on("click", function() {
+	    $("#nav li").removeClass("active-link");
+	    $(this).addClass("active-link");
+	  });
+	});
+
+
+</script>
+<script type="text/javascript">
+function hideUnHide(type, id) {
+    var message = "";
+
+    if (type === 'Hide') {
+        message = "Are you sure you want to delete the content";
+    } else if (type === 'Un-Hide') {
+        message = "Are you sure you want to Unhide the content";
+    }
+    alertify.confirm("Confirmation", message,
+        function () {
+    	   hideUnHideCall(type, id);
+        },
+        function () {
+        }
+    ).set('labels', { ok: 'Yes', cancel: 'No' });
+}
+
+function hideUnHideCall(type,id){
+	  $.ajax({
+        url: "/admin/cms/pagemodule/hideUnHide/"+type+"?id="+id,
+        type: "GET",
+        success: function (response) {
+
+            if (response != null && response.success != null) {
+                alertify.alert("Sucess Messages",response.success+" "+" successfully.");
+                window.location.reload();
+            }else{
+            	 alertify.alert(response.failed);
+            }
+        },
+        error: function () {
+            alertify.alert("Error", "Try again.");
+        }
+    });
+}
+</script>
+ <!-- Alertify CSS -->
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/alertifyjs@1.14.0/build/css/alertify.min.css"/>
+
+<!-- Alertify Default Theme -->
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/alertifyjs@1.14.0/build/css/themes/default.min.css"/>
+
+<!-- Alertify JS -->
+<script src="https://cdn.jsdelivr.net/npm/alertifyjs@1.14.0/build/alertify.min.js"></script>
+<script src="/admin/js/input-guard.js"></script>
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+	  
+	  
+	  
+	 
+	 
+	 
+	 
+	 
+	 
+	 
+	 
+	 
+	   
+	 
+	 
+	 
+	 
+	             
+	
+
+
+
+	
+	
+<!-- Google Tag Manager -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+  gtag('js', new Date());
+</script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-575DQNLP"></script>
+<!-- End Google Tag Manager -->
+	
+
+
+
+
+<script>
+function confirmAndOpen(url) {
+  if (confirm("You are about to open an external website. Do you want to continue?")) {
+    window.open(url, '_blank');
+  }
+  return false;
+}
+function filterCards(val) {
+  var filter = val.toLowerCase();
+  document.querySelectorAll('#pmCardGrid .pm-card-item').forEach(function(card) {
+    card.style.display = card.innerText.toLowerCase().includes(filter) ? '' : 'none';
+  });
+}
+$(document).ready(function() {
+  $(".bar_icon").click(function() { $(".mn-left").addClass("lft"); });
+  $(".closebtn").click(function() { $(".mn-left").removeClass("lft"); });
+});
+</script>
+</body>
+</html>

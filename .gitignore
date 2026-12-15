@@ -1,22 +1,28 @@
-# SQLite
-data/*.db
-# Scraped data
-*.html
-*.json
-*.xml
-*.pdf
 # Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
+*.py[cod]
 backend/.venv/
-venv
+.venv/
 .env
+.env.*
+!.env.example
 .pytest_cache/
-.scratch/
+
+# Local runtime + bulk data (regenerable, too large for git)
 data/railalert.db
-data/sample_announcements/swr_518.json
-data/*.html data/*.json data/*.xml data/*.pdf
-tests/fixtures/
+data/trains.json
+data/raw/
+
+# Research scratch / scraped one-off artifacts
+.scratch/
+/*.html
+/*.xml
+/data/*.html
+/data/*.pdf
+/data/*.xml
+
+# Node / Next.js
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env.local

@@ -12,12 +12,18 @@ import httpx
 from bs4 import BeautifulSoup
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "User-Agent": "Opera/9.80 (Windows NT 10.0; Win64; x64) Presto/2.12.388",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.9",
 }
 
 BASE_URL = "https://swr.indianrailways.gov.in"
+
+GOOD_KEYWORDS = {
+    "special", "train", "express", "cancellation", "cancel", "diversion",
+    "extension", "continuation", "rescheduling", "stoppage", "schedule", "timings",
+    "temporary", "shift", "runs", "regulation", "coach", "overnight"
+}
 
 
 @dataclass
@@ -57,12 +63,11 @@ class SWRCollector:
         h = resp.text
 
         view_ids = set(re.findall(r'/documents/press-release/view/(\d+)', h))
-        preview_ids = set(re.findall(r'/documents/press-release/preview/(\d+)', h))
 
-        all_ids = sorted(view_ids | preview_ids, key=int, reverse=True)
+        all_ids = sorted(view_ids, key=int, reverse=True)
         return all_ids
 
-    def fetch_detail_page(self, doc_id: str) -> Optional[BeautifulSoup]:
+    def fetch_detail_page(self, doc_id: str) -> BeautifulSoup:
         """Fetch a single announcement detail page by ID."""
         url = f"{BASE_URL}/documents/press-release/view/{doc_id}"
         resp = self.client.get(url)
@@ -70,62 +75,36 @@ class SWRCollector:
         return BeautifulSoup(resp.text, "lxml")
 
     def extract_announcements(self, soup: BeautifulSoup, doc_id: str) -> list[AnnouncementContent]:
-        """Extract numbered announcement items from a detail page."""
-        h = str(soup)
-        t = re.sub(r'<[^>]+>', ' ', h)
-        t = re.sub(r'\s+', ' ', t).strip()
-
+        """Extract numbered announcement items from a detail page using .org_head divs."""
         announcements = []
-        pattern = r'(\d{1,3})\.\s*([^.]{20,150})\s*(?=\d{1,3}\.|$|^)'
-        for m in re.finditer(pattern, t, re.IGNORECASE):
+        seen_titles = set()
+
+        for idx, div in enumerate(soup.select(".org_head")[:50], start=1):
+            raw = div.get_text(" ", strip=True)
+            if len(raw) < 25:
+                continue
+
+            m = re.search(r"(\d{1,3})\.\s*([A-Z][A-Z\s\d\-\/\.:]{15,120})", raw, re.I)
+            if not m:
+                continue
+
             item_num = m.group(1)
             title = m.group(2).strip()[:120]
-            if len(title) < 20:
+            if title in seen_titles or len(title) < 20:
+                continue
+            seen_titles.add(title)
+
+            bad = {"px", "solid", "border-radius", "background", "color:", "font-size", "!important"}
+            if any(b in title.lower() for b in bad):
+                continue
+
+            if not any(kw in title.lower() for kw in GOOD_KEYWORDS):
                 continue
 
             content_start = m.end()
-            next_match = re.search(r'\s*\d{1,3}\.\s*(?:Special|I\.|II\.)', t[content_start:])
-            if next_match:
-                content_end = content_start + next_match.start()
-            else:
-                content_end = min(content_start + 800, len(t))
+            content = raw[content_start:].strip()[:500]
 
-            content = t[content_start:content_end].strip()
-
-            date_match = re.search(r'(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})', content)
-            pub_date = None
-            if date_match:
-                try:
-                    d = date_match.group(1).replace("/", "-")
-                    pub_date = datetime.strptime(d, "%d-%m-%Y")
-                except ValueError:
-                    pass
-
-            if len(title) < 20:
-                continue
-
-            # Filter out CSS snippets and non-announcements
-            bad_keywords = ['px', 'solid', 'border-radius', 'background', 'color:', 'font-size', '!important']
-            if any(kw in title for kw in bad_keywords):
-                continue
-
-            # Only include train-related or railway announcements
-            good_keywords = ['special', 'train', 'express', 'cancellation', 'cancel', 'diversion',
-                           'extension', 'continuation', 'rescheduling', 'stoppage', 'change',
-                           'temporary', 'shift', 'overtime', 'holiday', 'shift', 'runs']
-            if not any(kw in title.lower() for kw in good_keywords):
-                continue
-
-            content_start = m.end()
-            next_match = re.search(r'\s*\d{1,3}\.\s*(?:Special|I\.|II\.)', t[content_start:])
-            if next_match:
-                content_end = content_start + next_match.start()
-            else:
-                content_end = min(content_start + 800, len(t))
-
-            content = t[content_start:content_end].strip()
-
-            date_match = re.search(r'(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})', content)
+            date_match = re.search(r'(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})', raw)
             pub_date = None
             if date_match:
                 try:
@@ -137,18 +116,16 @@ class SWRCollector:
             announcements.append(AnnouncementContent(
                 external_id=f"{doc_id}_item{item_num}",
                 title=title,
-                content_text=content[:500],
+                content_text=content,
                 published_date=pub_date,
-                raw_html=content,
+                raw_html=raw,
                 source_url=f"{BASE_URL}/documents/press-release/view/{doc_id}",
             ))
         return announcements
 
     def fetch_and_extract(self, doc_id: str) -> list[AnnouncementContent]:
         soup = self.fetch_detail_page(doc_id)
-        if soup:
-            return self.extract_announcements(soup, doc_id)
-        return []
+        return self.extract_announcements(soup, doc_id)
 
 
 def collect_all(limit: int = 10) -> list[AnnouncementContent]:

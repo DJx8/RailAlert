@@ -1,0 +1,95 @@
+[
+  {
+    "id": "518_item378",
+    "title": "378. Special trains between Mangaluru Central and Kollam",
+    "train_number": 378,
+    "train_name": "Mangaluru Central - Kollam Special",
+    "origin": "Mangaluru Central",
+    "destination": "Kollam",
+    "event_type": "NEW_SPECIAL_TRAIN",
+    "dates": [
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30"
+    ],
+    "affected_stations": [
+      "MNU",
+      "KCVL"
+    ],
+    "source_url": "https://swr.indianrailways.gov.in/documents/press-release/view/518"
+  },
+  {
+    "id": "518_item416",
+    "title": "416. Special trains to clear Christmas, New Year rush",
+    "train_number": null,
+    "train_name": null,
+    "origin": null,
+    "destination": null,
+    "event_type": "NEW_SPECIAL_TRAIN",
+    "dates": [
+      "2026-12-27",
+      "2026-12-28",
+      "2026-31-31"
+    ],
+    "affected_stations": [
+      "BLR",
+      "SOM",
+      "VCT"
+    ],
+    "source_url": "https://swr.indianrailways.gov.in/documents/press-release/view/518"
+  },
+  {
+    "id": "518_item0",
+    "title": "Cancellation of Trains",
+    "train_number": 17213,
+    "train_name": "Bengaluru - Mysuru Passenger",
+    "origin": "Bengaluru",
+    "destination": "Mysuru",
+    "event_type": "TRAIN_CANCELLATION",
+    "dates": [
+      "2026-12-15"
+    ],
+    "affected_stations": [
+      "SBC",
+      "MYS"
+    ],
+    "source_url": "https://swr.indianrailways.gov.in/documents/press-release/view/518"
+  },
+  {
+    "id": "518_item399",
+    "title": "Cancellation, Regulation and Rescheduling of trains",
+    "train_number": 16591,
+    "train_name": "Bengaluru - Chennai Express",
+    "origin": "Bengaluru",
+    "destination": "Chennai",
+    "event_type": "PARTIAL_CANCELLATION",
+    "dates": [
+      "2026-12-15",
+      "2026-12-16"
+    ],
+    "affected_stations": [
+      "SBC",
+      "VCT",
+      "BLR"
+    ],
+    "source_url": "https://swr.indianrailways.gov.in/documents/press-release/view/518"
+  },
+  {
+    "id": "518_item380",
+    "title": "Diversion and Regulation of Trains",
+    "train_number": 12635,
+    "train_name": "Yesvantpur - Chennai Express",
+    "origin": "Yesvantpur",
+    "destination": "Chennai",
+    "event_type": "DIVERSION",
+    "dates": [
+      "2026-12-14"
+    ],
+    "affected_stations": [
+      "YPR",
+      "SBC",
+      "VCT"
+    ],
+    "source_url": "https://swr.indianrailways.gov.in/documents/press-release/view/518"
+  }
+]
