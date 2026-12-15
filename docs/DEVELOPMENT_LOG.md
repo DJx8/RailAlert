@@ -83,11 +83,37 @@
 - Fixed `_extract_stops()` to recognize station names like "SMVT Bengaluru" via resolve()
 - Pipeline now correctly matches routes to any pair (KJM↔SBC, Chennai↔Bengaluru, etc.)
 
+## Phase 5 Completed (2026-12-15 Evening) - Testable Prototype
+
+13. **PDF Extraction Deferred**
+    - Investigated SWR/SR press-release pages: no PDF attachments in current listings
+    - PyMuPDF installed and ready for future use if PDFs appear
+
+14. **FastAPI Backend** (`backend/api/server.py`)
+    - `GET /scan?origin=&dest=&radius=` - scans both sources, returns matching announcements
+    - `GET /stations?q=` - station name search for autocomplete
+    - CORS enabled for frontend development
+
+15. **Minimal Frontend** (`frontend/index.html`)
+    - Single-page Tailwind UI, no build step required
+    - Enter any origin/destination pair and scan announcements
+    - Displays results with reason, ID, and link to source
+    - Served via `python -m http.server 3000` from frontend/
+
+### How to Test
+
+```bash
+# Terminal 1: Start API
+backend/.venv/Scripts/uvicorn.exe backend.api.server:app --port 8000
+
+# Terminal 2: Start frontend
+cd frontend && python -m http.server 3000
+
+# Open http://localhost:3000
+```
+
 ### Remaining Work (Final Priorities)
 
-1. PDF content extraction (PyMuPDF + Tesseract fallback) - for announcements with PDF attachments
-2. Firebase Cloud Messaging push notifications - user notification delivery
-3. Next.js frontend + PWA - user-facing routes and settings
-4. GitHub Actions cron - automated monitoring
-
-## Key Technical Findings
+1. Firebase Cloud Messaging push notifications - user notification delivery
+2. Next.js frontend + PWA upgrade - richer UX, saved routes, push subscription
+3. GitHub Actions cron - automated monitoring
