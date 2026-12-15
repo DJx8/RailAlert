@@ -49,20 +49,32 @@ class RouteMatcher:
         return expanded
 
     def _extract_stops(self, announcement: AnnouncementContent) -> set[str]:
-        """Find station codes/names in title string via multiple strategies."""
+        """Find station codes in announcement via word-codes and name patterns."""
         text = announcement.title
         codes = set()
 
+        # Strategy 1: uppercase station codes as standalone words
         word_pattern = re.compile(r'\b([A-Z]{1,5}[0-9]{0,2})\b')
         for m in word_pattern.finditer(text):
             code = m.group(1)
-            if code in self.stations._stations or self.stations.get(code):
+            st = self.stations.get(code)
+            if st:
                 codes.add(code)
 
-        for st in self.stations._stations.values():
-            st_name = st.name or ""
-            if re.search(rf'\b{re.escape(st_name)}\b', text, re.I):
+        # Strategy 2: resolve common station aliases/names found in text
+        cand = re.findall(r'\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,3})\b', text)
+        for name in cand:
+            st = self.stations.resolve(name)
+            if st and st.code not in codes:
                 codes.add(st.code)
+
+        # Strategy 3: "between X and Y" / "from X to Y" patterns
+        for m in re.finditer(r'\bbetween\s+(.+?)\s+(?:and|&)\s+(.+?)(?:\s|$|\.)', text, re.I):
+            for part in m.groups():
+                st = self.stations.resolve(part.strip())
+                if st:
+                    codes.add(st.code)
+
         return codes
 
     def matches(self, route: SavedRoute, announcement: AnnouncementContent) -> Optional[MatchResult]:
