@@ -15,8 +15,8 @@ from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from backend.collectors.swr_collector import collect_all as swr_collect, AnnouncementContent as SWRAnn
-from backend.collectors.sr_collector import collect_all as sr_collect, SRAnnouncementContent
+from backend.collectors.swr_collector import collect_all as swr_collect
+from backend.collectors.sr_collector import collect_all as sr_collect
 from backend.extractors.entity_extractor import EntityExtractor
 from backend.matcher.route_matcher import RouteMatcher, MatchResult, SavedRoute
 from backend.models import Announcement, RailwayEvent, Station
@@ -31,7 +31,7 @@ def get_db_connection() -> sqlite3.Connection:
     return conn
 
 
-def save_announcement(conn, source_id: int, ann: AnnouncementContent | SRAnnouncementContent) -> int:
+def save_announcement(conn, source_id: int, ann) -> int:
     cur = conn.cursor()
     cur.execute(
         "INSERT OR IGNORE INTO announcements (source_id, external_id, title, url, published_at, raw_html) VALUES (?,?,?,?,?,?)",
@@ -78,26 +78,27 @@ def collect_all(
     """Full pipeline: collect from both sources, extract, match, return results."""
     ensure_tables()
 
-    # 1. Collect
-    all_ads: list[AnnouncementContent | SRAnnouncementContent] = []
+    # 1. Collect using enhanced collectors with full extraction
+    all_ads = []
     all_ads.extend(swr_collect(limit=3))
     all_ads.extend(sr_collect(limit=3))
 
     if not all_ads:
         return []
 
-    # 2. Extract structured entities
+    # 2. Build entity extractor for detailed matching
     stations_dir = StationDirectory()
     extractor = EntityExtractor(stations_dir)
+
+    # 3. Match against the saved route using enhanced data from collectors
+    matcher = RouteMatcher(stations_dir)
+
+    # Extract entities for each announcement using the detailed data
     extracted_by_id = {}
     for ann in all_ads:
-        try:
-            extracted_by_id[ann.external_id] = extractor.extract(ann)
-        except Exception:
-            extracted_by_id[ann.external_id] = None
+        ev = extractor.extract_from_detailed(ann)
+        extracted_by_id[ann.external_id] = ev
 
-    # 3. Match against the saved route using extracted events
-    matcher = RouteMatcher(stations_dir)
     matches = matcher.scan(all_ads, origin, dest, journey_date, extracted_by_id=extracted_by_id)
     return matches
 

@@ -297,3 +297,70 @@ class EntityExtractor:
         elif ev.train_numbers or ev.dates:
             ev.confidence = max(ev.confidence, 0.6)
         return ev
+
+    def extract_from_detailed(self, announcement) -> ExtractedEvent:
+        """Extract entities from a DetailedAnnouncement with pre-extracted data."""
+        ev = ExtractedEvent()
+
+        ev.train_numbers = getattr(announcement, "train_numbers", []) or []
+        ev.train_names = getattr(announcement, "train_names", []) or []
+        ev.train_categories = getattr(announcement, "train_categories", []) or []
+        ev.dates = getattr(announcement, "dates", []) or []
+        ev.times = getattr(announcement, "times", []) or []
+        ev.stations = getattr(announcement, "stations", []) or []
+        ev.station_names = getattr(announcement, "station_names", []) or []
+        ev.event_type = getattr(announcement, "event_type", "other")
+        ev.confidence = getattr(announcement, "confidence", 0.5)
+        ev.is_one_way = getattr(announcement, "is_one_way", False)
+        ev.route_text = getattr(announcement, "route_text", "")
+        ev.provenance = getattr(announcement, "provenance", {})
+        ev.source_hint = "from_full_extraction"
+
+        if ev.train_numbers and ev.dates:
+            ev.confidence = max(ev.confidence, 0.9)
+        elif ev.train_numbers or ev.dates or ev.stations:
+            ev.confidence = max(ev.confidence, 0.7)
+
+        origin_codes = []
+        dest_codes = []
+
+        routes = announcement.train_names if hasattr(announcement, 'train_names') else []
+        for name in routes:
+            st = self.stations.resolve(name)
+            if st:
+                origin_codes.append(st.code)
+
+        route_texts = []
+        if hasattr(announcement, 'summary'):
+            route_texts = _station_name_span(announcement.summary)
+
+        for bit in route_texts:
+            st = self.stations.resolve(bit)
+            if st and st.code not in origin_codes and st.code not in dest_codes:
+                if not origin_codes:
+                    origin_codes.append(st.code)
+                else:
+                    dest_codes.append(st.code)
+
+        if origin_codes:
+            ev.origin_code = origin_codes[0]
+        if dest_codes:
+            ev.destination_code = dest_codes[0]
+
+        all_stations_from_text = []
+        text = f"{announcement.title} {announcement.content_text}"
+        candidates: list[str] = []
+        for bit in route_texts:
+            candidates.extend(bit.split())
+        for m in re.finditer(r"\b([A-Z]{1,5})\b", text):
+            candidates.append(m.group(1))
+
+        for cand in candidates:
+            st = self.stations.resolve(cand)
+            if st and st.code not in ev.stations and st.code not in all_stations_from_text:
+                ev.stations.append(st.code)
+                if st.name not in ev.station_names:
+                    ev.station_names.append(st.name)
+                all_stations_from_text.append(st.code)
+
+        return ev

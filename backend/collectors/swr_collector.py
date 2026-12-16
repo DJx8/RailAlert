@@ -2,14 +2,19 @@
 
 Collects announcements from SWR's press-release listing page.
 Target: https://swr.indianrailways.gov.in/documents/press-release
+
+Enhanced with full content extraction, PDF processing, and train data enrichment.
 """
 from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
+
 import httpx
 from bs4 import BeautifulSoup
+
+from backend.extractors.announcement_extractor import process_announcement
 
 HEADERS = {
     "User-Agent": "Opera/9.80 (Windows NT 10.0; Win64; x64) Presto/2.12.388",
@@ -27,16 +32,8 @@ GOOD_KEYWORDS = {
 
 
 @dataclass
-class AnnouncementSummary:
-    external_id: str
-    title: str
-    url: str
-    published_date: Optional[datetime]
-    is_pdf: bool = False
-
-
-@dataclass
 class AnnouncementContent:
+    """Legacy compatibility class - use DetailedAnnouncement for full data."""
     external_id: str
     title: str
     content_text: str
@@ -67,15 +64,25 @@ class SWRCollector:
         all_ids = sorted(view_ids, key=int, reverse=True)
         return all_ids
 
+    def fetch_html(self, url: str) -> str:
+        """Fetch HTML from a URL."""
+        try:
+            resp = self.client.get(url, timeout=25.0)
+            resp.raise_for_status()
+            return resp.text
+        except Exception as e:
+            return ""
+
     def fetch_detail_page(self, doc_id: str) -> BeautifulSoup:
-        """Fetch a single announcement detail page by ID."""
+        """Fetch a single announcement detail page by ID (for backward compatibility with tests)."""
         url = f"{BASE_URL}/documents/press-release/view/{doc_id}"
         resp = self.client.get(url)
         resp.raise_for_status()
         return BeautifulSoup(resp.text, "lxml")
 
-    def extract_announcements(self, soup: BeautifulSoup, doc_id: str) -> list[AnnouncementContent]:
+    def extract_announcement_items(self, html: str, doc_id: str) -> list[dict]:
         """Extract numbered announcement items from a detail page using .org_head divs."""
+        soup = BeautifulSoup(html, "lxml")
         announcements = []
         seen_titles = set()
 
@@ -113,7 +120,6 @@ class SWRCollector:
                 except ValueError:
                     pass
 
-            # Extract individual preview anchor if present (e.g., /documents/press-release/preview/1234)
             preview_href = None
             for a_tag in div.find_all("a", href=True):
                 href = a_tag["href"]
@@ -125,7 +131,6 @@ class SWRCollector:
                 item_id_match = re.search(r"/preview/(\d+)", preview_href)
                 item_id = item_id_match.group(1) if item_id_match else item_num
                 external_id = f"swr_preview_{item_id}"
-                # Normalize to absolute URL
                 if not preview_href.startswith(("http://", "https://")):
                     preview_href = f"{BASE_URL}{preview_href if preview_href.startswith('/') else '/' + preview_href}"
                 source_url = preview_href
@@ -133,46 +138,67 @@ class SWRCollector:
                 external_id = f"{doc_id}_item{item_num}"
                 source_url = f"{BASE_URL}/documents/press-release/view/{doc_id}"
 
-            announcements.append(AnnouncementContent(
-                external_id=external_id,
-                title=title,
-                content_text=content,
-                published_date=pub_date,
-                raw_html=raw,
-                source_url=source_url,
-            ))
+            announcements.append({
+                "external_id": external_id,
+                "title": title,
+                "content_text": content,
+                "published_date": pub_date,
+                "raw_html": raw,
+                "source_url": source_url,
+            })
+
         return announcements
 
-    def fetch_full_content(self, url: str) -> str:
-        """Fetch full body content for an announcement preview/view page."""
-        try:
-            resp = self.client.get(url, timeout=25.0)
-            resp.raise_for_status()
-            soup = BeautifulSoup(resp.text, 'lxml')
-            box = soup.select_one(".about_content") or soup.select_one(".content")
-            return box.get_text("\n", strip=True) if box else ""
-        except Exception:
-            return ""
+    def fetch_and_process(self, doc_id: str) -> list:
+        """Fetch a document page, extract items, and process each with full announcement extraction."""
+        from backend.extractors.announcement_extractor import process_announcement
 
-    def fetch_and_extract(self, doc_id: str) -> list[AnnouncementContent]:
-        soup = self.fetch_detail_page(doc_id)
-        announcements = self.extract_announcements(soup, doc_id)
-        for ann in announcements:
-            if "/preview/" in ann.source_url:
-                full_content = self.fetch_full_content(ann.source_url)
-                if full_content:
-                    ann.content_text = full_content
-        return announcements
+        page_html = self.fetch_html(f"{BASE_URL}/documents/press-release/view/{doc_id}")
+        if not page_html:
+            return []
+
+        items = self.extract_announcement_items(page_html, doc_id)
+
+        results = []
+        for item in items:
+            source_html = self.fetch_html(item["source_url"])
+            ann = process_announcement(source_html, item["source_url"], item["title"])
+
+            ann.external_id = item["external_id"]
+            ann.title = item["title"]
+            ann.content_text = item["content_text"]
+            ann.published_date = item["published_date"]
+            ann.raw_html = item["raw_html"][:5000]
+            ann.source_url = item["source_url"]
+
+            results.append(ann)
+
+        return results
+
+    def extract_announcements(self, soup: BeautifulSoup, doc_id: str) -> list[AnnouncementContent]:
+        """Extract numbered announcement items from a detail page (returns AnnouncementContent for backward compatibility)."""
+        items = self.extract_announcement_items(str(soup), doc_id)
+        return [
+            AnnouncementContent(
+                external_id=item["external_id"],
+                title=item["title"],
+                content_text=item["content_text"],
+                published_date=item["published_date"],
+                raw_html=item["raw_html"],
+                source_url=item["source_url"],
+            )
+            for item in items
+        ]
 
 
-def collect_all(limit: int = 10) -> list[AnnouncementContent]:
+def collect_all(limit: int = 10) -> list:
     """Synchronous collector for use in tests."""
     collector = SWRCollector()
     try:
         ids = collector.get_latest_ids()
         results = []
         for doc_id in ids[:limit]:
-            items = collector.fetch_and_extract(doc_id)
+            items = collector.fetch_and_process(doc_id)
             results.extend(items)
         return results
     finally:
@@ -183,7 +209,9 @@ def main():
     announcements = collect_all(limit=5)
     for a in announcements:
         print(f"[{a.external_id}] {a.title[:80]}")
-        print(f"  Date: {a.published_date}")
+        print(f"  Event: {a.event_type}")
+        print(f"  Trains: {a.train_numbers}")
+        print(f"  Dates: {[d.strftime('%Y-%m-%d') for d in a.dates]}")
         print(f"  URL: {a.source_url}")
         print()
 
