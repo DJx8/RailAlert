@@ -4,6 +4,8 @@ from datetime import datetime
 from typing import Optional
 from backend.pipeline import collect_all
 from backend.reference.stations import StationDirectory
+import json
+import os
 
 app = FastAPI()
 
@@ -18,14 +20,36 @@ app.add_middleware(
 stations_dir = StationDirectory()
 
 @app.get("/scan")
-async def scan(origin: str, dest: str, radius: float = 25.0):
-    matches = collect_all(origin, dest, radius_km=radius)
+async def scan(origin: str, dest: str, radius: float = 25.0, journey_date: Optional[str] = None):
+    jd = None
+    if journey_date:
+        try:
+            jd = datetime.strptime(journey_date, "%Y-%m-%d")
+        except ValueError:
+            jd = None
+    matches = collect_all(origin, dest, radius_km=radius, journey_date=jd)
     return [
         {
             "id": m.announcement.external_id,
             "title": m.announcement.title,
+            "content_text": getattr(m.announcement, "content_text", "") or "",
             "reason": m.reason,
             "url": m.announcement.source_url,
+            "impact": m.impact,
+            "event_type": m.event_type,
+            "train_numbers": m.train_numbers or [],
+            "train_category": m.train_category,
+            "train_name": m.train_name,
+            "origin_code": m.origin_code,
+            "destination_code": m.destination_code,
+            "stations": m.stations or [],
+            "station_names": m.station_names or [],
+            "dates": m.dates or [],
+            "times": m.times or [],
+            "is_one_way": bool(m.is_one_way),
+            "confidence": m.confidence,
+            "provenance": m.provenance or {},
+            "route_text": m.route_text or "",
         }
         for m in matches
     ]
@@ -33,3 +57,26 @@ async def scan(origin: str, dest: str, radius: float = 25.0):
 @app.get("/stations")
 async def get_stations(q: str):
     return [{"code": s.code, "name": s.name} for s in stations_dir.search(q, limit=10)]
+
+@app.post("/feedback")
+async def feedback(feedback: dict):
+    """Receive feedback on an announcement (positive/negative feedback)."""
+    # Persist feedback to data/corrections.json
+    corrections_file = os.path.join(os.path.dirname(__file__), "..", "data", "corrections.json")
+    try:
+        if os.path.exists(corrections_file):
+            with open(corrections_file, "r") as f:
+                data = json.load(f)
+    except Exception as e:
+        data = {"generated_at": "2026-12-16", "description": "Manual accuracy corrections for extractor improvements", "corrections": []}
+    corrections = data["corrections"]
+    new_correction = {
+        "id": feedback.get("id", "unknown"),
+        "score": feedback.get("score", "N/A"),
+        "timestamp": feedback.get("timestamp", "now"),
+        "feedback": feedback.get("feedback", "feedback")
+    }
+    corrections.append(new_correction)
+    with open(corrections_file, "w") as f:
+        json.dump(data, f, indent=2)
+    return {"status": "received", "message": "Feedback received", "correction_id": new_correction["id"]}

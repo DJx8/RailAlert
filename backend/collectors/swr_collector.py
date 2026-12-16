@@ -113,19 +113,56 @@ class SWRCollector:
                 except ValueError:
                     pass
 
+            # Extract individual preview anchor if present (e.g., /documents/press-release/preview/1234)
+            preview_href = None
+            for a_tag in div.find_all("a", href=True):
+                href = a_tag["href"]
+                if "/preview/" in href:
+                    preview_href = href
+                    break
+
+            if preview_href:
+                item_id_match = re.search(r"/preview/(\d+)", preview_href)
+                item_id = item_id_match.group(1) if item_id_match else item_num
+                external_id = f"swr_preview_{item_id}"
+                # Normalize to absolute URL
+                if not preview_href.startswith(("http://", "https://")):
+                    preview_href = f"{BASE_URL}{preview_href if preview_href.startswith('/') else '/' + preview_href}"
+                source_url = preview_href
+            else:
+                external_id = f"{doc_id}_item{item_num}"
+                source_url = f"{BASE_URL}/documents/press-release/view/{doc_id}"
+
             announcements.append(AnnouncementContent(
-                external_id=f"{doc_id}_item{item_num}",
+                external_id=external_id,
                 title=title,
                 content_text=content,
                 published_date=pub_date,
                 raw_html=raw,
-                source_url=f"{BASE_URL}/documents/press-release/view/{doc_id}",
+                source_url=source_url,
             ))
         return announcements
 
+    def fetch_full_content(self, url: str) -> str:
+        """Fetch full body content for an announcement preview/view page."""
+        try:
+            resp = self.client.get(url, timeout=25.0)
+            resp.raise_for_status()
+            soup = BeautifulSoup(resp.text, 'lxml')
+            box = soup.select_one(".about_content") or soup.select_one(".content")
+            return box.get_text("\n", strip=True) if box else ""
+        except Exception:
+            return ""
+
     def fetch_and_extract(self, doc_id: str) -> list[AnnouncementContent]:
         soup = self.fetch_detail_page(doc_id)
-        return self.extract_announcements(soup, doc_id)
+        announcements = self.extract_announcements(soup, doc_id)
+        for ann in announcements:
+            if "/preview/" in ann.source_url:
+                full_content = self.fetch_full_content(ann.source_url)
+                if full_content:
+                    ann.content_text = full_content
+        return announcements
 
 
 def collect_all(limit: int = 10) -> list[AnnouncementContent]:
