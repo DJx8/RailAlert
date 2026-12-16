@@ -36,18 +36,45 @@ MONTHS = {
     "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
 }
 
-# Event-type detection: order matters (most specific first).
-EVENT_RULES: list[tuple[str, str]] = [
-    ("cancellation", r"cancell?\w*"),
-    ("diversion", r"diver\w+"),
-    ("rescheduling", r"reschedul\w+|re-schedul\w+|revised timings|revised schedule"),
-    ("extension", r"exten\w+|continu\w+"),
-    ("stoppage", r"stoppage|halt|additional stoppage|extra stoppage"),
-    ("special", r"special train|special\b"),
-    ("regulation", r"regulat\w+"),
-    ("coach", r"coach|additional coach|extra coach"),
-    ("timings", r"timing|time table|timetable"),
+EVENT_LABELS = {
+    "cancellation": "CANCELLATION",
+    "partial_cancellation": "PARTIAL CANCELLATION",
+    "diversion": "DIVERSION",
+    "rescheduling": "RESCHEDULING",
+    "regulation": "REGULATION",
+    "extension": "EXTENDED",
+    "change_of_terminal": "TERMINAL CHANGE",
+    "stoppage": "ADDITIONAL STOPPAGE",
+    "special": "SPECIAL TRAIN",
+    "timings": "TIMETABLE REVISION",
+    "coach": "ADDITIONAL COACH",
+    "new_train": "NEW TRAIN",
+    "other": "OTHER ANNOUNCEMENT",
+    "unknown": "OTHER ANNOUNCEMENT",
+}
+
+CATEGORY_RULES: list[tuple[str, str]] = [
+    ("vande_bharat", r"vande bharat"),
+    ("superfast", r"superfast|super fast"),
+    ("rajdhani", r"rajdhani"),
+    ("shatabdi", r"shatabdi"),
+    ("memu", r"\bmemu\b"),
+    ("demu", r"\bdemu\b"),
+    ("express", r"\bexpress\b"),
+    ("special", r"\bspecial\b"),
+    ("passenger", r"\bpassenger\b"),
 ]
+
+# Time like 05:30 hrs, 1730 hrs, 12:30 pm, 8.45 am.
+TIME_RE = re.compile(
+    r"\b(\d{1,2})[:.](\d{2})\s*(hrs?|am|pm)?\b", re.I
+)
+TIME_HRS_RE = re.compile(r"\b(\d{3,4})\s*(hrs?)\b", re.I)
+
+# Named-train phrases: "... Express", "Vande Bharat Express", etc.
+NAME_RE = re.compile(
+    r"\b([A-Z][A-Za-z'’\-]+(?:\s+[A-Z][A-Za-z'’\-]+){0,4}?\s+(?:Express|Superfast|Special|Mem[uU]|Demu))\b"
+)
 
 
 @dataclass
@@ -56,9 +83,18 @@ class ExtractedEvent:
     stations: list[str] = field(default_factory=list)   # station codes
     station_names: list[str] = field(default_factory=list)
     dates: list[datetime] = field(default_factory=list)
-    event_type: str = "unknown"
+    event_type: str = "other"
     route_text: str = ""
     confidence: float = 0.0
+
+    train_category: Optional[str] = None
+    train_name: Optional[str] = None
+    origin_code: Optional[str] = None
+    destination_code: Optional[str] = None
+    times: list[str] = field(default_factory=list)
+    is_one_way: bool = False
+    provenance: dict = field(default_factory=dict)
+    source_hint: str = "extracted_from_official_announcement"
 
 
 def parse_dates(text: str) -> list[datetime]:
@@ -113,15 +149,75 @@ def parse_train_numbers(text: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+# Ordered rules: (event_key, pattern). Checked in priority order.
+EVENT_RULES_ORDERED: list[tuple[str, str]] = [
+    ("partial_cancellation", r"partial(?:ly)?\s+cancell?\w*|cancelled between|short[\s-]?terminat\w+"),
+    ("cancellation", r"cancell?\w*"),
+    ("change_of_terminal", r"change of (?:terminal|originating station)|shift\w*\s+(?:to|of).{0,20}terminal|terminat\w+\s+(?:at|from)"),
+    ("diversion", r"divert\w+|deviat\w+\s+via"),
+    ("rescheduling", r"reschedul\w+|revised (?:timing|schedule|departure|arrival)|timings?\s+(?:revised|changed|modified)"),
+    ("regulation", r"regulat\w+"),
+    ("stoppage", r"additional stoppage|extra stoppage|temporary stoppage|new stoppage|stoppage at"),
+    ("timings", r"timing|time table|timetable|revision in timings|revised timings"),
+    ("extension", r"exten\w+|continu\w+|periodicity"),
+    ("new_train", r"new train|inaugural|flagged off|introduced"),
+    ("special", r"special train|special\b"),
+    ("coach", r"additional coach|extra coach"),
+]
+
+EVENT_RULES = EVENT_RULES_ORDERED
+
+
 def detect_event_type(text: str) -> tuple[str, float]:
     low = text.lower()
-    for etype, pattern in EVENT_RULES:
+    for etype, pattern in EVENT_RULES_ORDERED:
         if re.search(pattern, low):
-            # A direct keyword is a strong signal.
             if re.search(pattern, low[:120]):
                 return etype, 0.9
             return etype, 0.7
-    return "unknown", 0.3
+    return "other", 0.3
+
+
+def detect_train_category(text: str) -> Optional[str]:
+    low = text.lower()
+    for cat, pattern in CATEGORY_RULES:
+        if re.search(pattern, low):
+            return cat
+    return None
+
+
+def detect_train_name(text: str) -> Optional[str]:
+    m = NAME_RE.search(text)
+    if m:
+        cand = re.sub(r"\s+", " ", m.group(1)).strip(" -–")
+        # Trim leading words that are not part of the name.
+        cand = re.sub(r"^(?:the|a|of|to)\s+", "", cand, flags=re.I)
+        if len(cand) >= 6:
+            return cand
+    return None
+
+
+def parse_times(text: str) -> list[str]:
+    times: list[str] = []
+    for m in TIME_RE.finditer(text):
+        hh, mm = int(m.group(1)), int(m.group(2))
+        if 0 <= hh <= 23 and 0 <= mm <= 59:
+            suffix = (m.group(3) or "").lower()
+            if suffix == "pm" and hh < 12:
+                hh += 12
+            elif suffix == "am" and hh == 12:
+                hh = 0
+            times.append(f"{hh:02d}:{mm:02d}")
+    for m in TIME_HRS_RE.finditer(text):
+        raw = m.group(1)
+        if len(raw) == 4:
+            hh, mm = int(raw[:2]), int(raw[2:])
+        else:
+            hh, mm = int(raw), 0
+        if 0 <= hh <= 23 and 0 <= mm <= 59:
+            times.append(f"{hh:02d}:{mm:02d}")
+    # de-duplicate, keep order
+    return list(dict.fromkeys(times))
 
 
 def _station_name_span(text: str) -> list[str]:
@@ -155,16 +251,17 @@ class EntityExtractor:
         ev = ExtractedEvent()
         ev.train_numbers = parse_train_numbers(text)
         ev.dates = parse_dates(text)
-        ev.event_type, ev.confidence = detect_event_type(f"{announcement.title} {announcement.content_text}")
+        ev.event_type, ev.confidence = detect_event_type(text)
+        ev.train_category = detect_train_category(text)
+        ev.train_name = detect_train_name(announcement.title or text)
+        ev.times = parse_times(text)
+        ev.is_one_way = bool(re.search(r"one[\s-]?way", text, re.I))
 
-        # Route text from "between X and Y" or "from X to Y".
         route_bits = _station_name_span(text)
         ev.route_text = " | ".join(route_bits)
 
-        # Resolve every candidate name/span to a station code.
         candidates: list[str] = []
         candidates.extend(route_bits)
-        # Also scan the whole text for known station codes.
         for m in re.finditer(r"\b([A-Z]{1,5})\b", text):
             candidates.append(m.group(1))
 
@@ -175,7 +272,28 @@ class EntityExtractor:
                 if st.name not in ev.station_names:
                     ev.station_names.append(st.name)
 
-        # Boost confidence if we found train numbers plus dates.
+        # Origin/destination = first two resolved spans from the route hint.
+        resolved_route: list[str] = []
+        for bit in route_bits:
+            st = self.stations.resolve(bit)
+            if st and st.code not in resolved_route:
+                resolved_route.append(st.code)
+        if len(resolved_route) >= 2:
+            ev.origin_code, ev.destination_code = resolved_route[0], resolved_route[1]
+        elif resolved_route:
+            ev.origin_code = resolved_route[0]
+
+        ev.provenance = {
+            "train_numbers": "extracted_from_official_announcement" if ev.train_numbers else "not_specified",
+            "dates": "extracted_from_official_announcement" if ev.dates else "not_specified",
+            "stations": "extracted_from_official_announcement" if ev.stations else "not_specified",
+            "train_category": "extracted_from_official_announcement" if ev.train_category else "not_specified",
+            "train_name": "extracted_from_official_announcement" if ev.train_name else "not_specified",
+            "times": "extracted_from_official_announcement" if ev.times else "not_specified",
+        }
+
         if ev.train_numbers and ev.dates:
             ev.confidence = max(ev.confidence, 0.85)
+        elif ev.train_numbers or ev.dates:
+            ev.confidence = max(ev.confidence, 0.6)
         return ev

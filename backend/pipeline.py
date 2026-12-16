@@ -40,12 +40,20 @@ def save_announcement(conn, source_id: int, ann: AnnouncementContent | SRAnnounc
     return cur.lastrowid or cur.execute("SELECT id FROM announcements WHERE external_id=?", (ann.external_id,)).fetchone()[0]
 
 
-def save_event(conn, announcement_id: int, event: RailwayEvent):
+def save_event(conn, announcement_id: int, event) -> None:
+    """Persist an ExtractedEvent (or legacy RailwayEvent) as a railway_events row."""
+    try:
+        train_number = event.train_numbers[0] if getattr(event, "train_numbers", None) else None
+    except Exception:
+        train_number = getattr(event, "train_number", None)
+    journey_date = event.dates[0] if getattr(event, "dates", None) else getattr(event, "journey_date", None)
     conn.execute(
         "INSERT INTO railway_events (announcement_id, train_number, event_type, journey_date, affected_stations, details, confidence) VALUES (?,?,?,?,?,?,?)",
-        (announcement_id, event.train_numbers[0] if event.train_numbers else None,
-         event.event_type, event.dates[0] if event.dates else None,
-         json.dumps(event.stations), event.route_text, event.confidence),
+        (announcement_id, train_number,
+         getattr(event, "event_type", "other"), journey_date,
+         json.dumps(getattr(event, "stations", []) or []),
+         getattr(event, "route_text", "") or getattr(event, "details", ""),
+         getattr(event, "confidence", 0.0)),
     )
     conn.commit()
 
@@ -78,20 +86,19 @@ def collect_all(
     if not all_ads:
         return []
 
-    # 2. Build route
+    # 2. Extract structured entities
     stations_dir = StationDirectory()
+    extractor = EntityExtractor(stations_dir)
+    extracted_by_id = {}
+    for ann in all_ads:
+        try:
+            extracted_by_id[ann.external_id] = extractor.extract(ann)
+        except Exception:
+            extracted_by_id[ann.external_id] = None
+
+    # 3. Match against the saved route using extracted events
     matcher = RouteMatcher(stations_dir)
-
-    route = SavedRoute(
-        origin=origin,
-        dest=dest,
-        journey_date=journey_date,
-        include_nearby=include_nearby,
-        nearby_radius_km=radius_km,
-    )
-
-    # 3. Match
-    matches = matcher.scan(all_ads, origin, dest, journey_date)
+    matches = matcher.scan(all_ads, origin, dest, journey_date, extracted_by_id=extracted_by_id)
     return matches
 
 

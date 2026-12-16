@@ -1,5 +1,11 @@
 # Known Limitations
 
+## Phase 5 Upgrade Audit Findings (Dec 15, 2026)
+
+- **Source Link Generation:** Previously, all announcements pointed to parent listing pages. Fixed in Phase 5 audit by extracting individual preview anchors (`/documents/press-release/preview/<id>`).
+- **Ambiguous Source Text:** Some announcements lack explicit train numbers/timings in the page text; these fields will be marked as "Not specified in announcement" rather than fabricated.
+- **No Official API:** Indian Railways does not provide unrestricted APIs for press releases. Scraping respects robots.txt, rate limiting, and user-agent headers.
+
 ## Data Source Limitations
 
 ### No Public API for Announcements

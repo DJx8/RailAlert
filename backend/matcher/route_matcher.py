@@ -29,12 +29,62 @@ class SavedRoute:
     nearby_radius_km: float = 25.0
 
 
+IMPACT_AFFECTED = "affected"
+IMPACT_POTENTIAL = "potentially_affected"
+IMPACT_INFO = "info_new_option"
+IMPACT_UNCERTAIN = "needs_verification"
+
+EVENT_BADGE = {
+    "cancellation": "CANCELLATION",
+    "partial_cancellation": "PARTIAL CANCELLATION",
+    "diversion": "DIVERSION",
+    "rescheduling": "RESCHEDULING",
+    "regulation": "REGULATION",
+    "extension": "EXTENDED",
+    "change_of_terminal": "TERMINAL CHANGE",
+    "stoppage": "ADDITIONAL STOPPAGE",
+    "special": "SPECIAL TRAIN",
+    "new_train": "NEW TRAIN",
+    "timings": "TIMETABLE REVISION",
+    "coach": "ADDITIONAL COACH",
+}
+
+
 @dataclass
 class MatchResult:
     announcement: AnnouncementContent
     reason: str
     matched_station: str
     matched_code: str
+    impact: str = IMPACT_UNCERTAIN
+    event_type: str = "other"
+    train_numbers: list = None
+    train_category: Optional[str] = None
+    train_name: Optional[str] = None
+    origin_code: Optional[str] = None
+    destination_code: Optional[str] = None
+    stations: list = None
+    station_names: list = None
+    dates: list = None
+    times: list = None
+    is_one_way: bool = False
+    confidence: float = 0.0
+    provenance: dict = None
+    route_text: str = ""
+
+    def __post_init__(self):
+        if self.train_numbers is None:
+            self.train_numbers = []
+        if self.stations is None:
+            self.stations = []
+        if self.station_names is None:
+            self.station_names = []
+        if self.dates is None:
+            self.dates = []
+        if self.times is None:
+            self.times = []
+        if self.provenance is None:
+            self.provenance = {}
 
 
 class RouteMatcher:
@@ -77,8 +127,95 @@ class RouteMatcher:
 
         return codes
 
-    def matches(self, route: SavedRoute, announcement: AnnouncementContent) -> Optional[MatchResult]:
-        """Return MatchResult if announcement affects the route, else None."""
+    def _classify_impact(
+        self,
+        route: SavedRoute,
+        origin_st,
+        dest_st,
+        ev,
+        stops: set,
+        origin_expanded: set,
+        dest_expanded: set,
+    ) -> tuple[Optional[str], str, str, str]:
+        """Return (impact, reason, matched_station, matched_code) or entirely None."""
+        ev_origin = getattr(ev, "origin_code", None)
+        ev_dest = getattr(ev, "destination_code", None)
+        etype = getattr(ev, "event_type", "other")
+
+        route_codes = {c for c in [ev_origin, ev_dest] if c}
+        route_near_origin = bool(route_codes & origin_expanded)
+        route_near_dest = bool(route_codes & dest_expanded)
+        stops_near_origin = bool(stops & origin_expanded)
+        stops_near_dest = bool(stops & dest_expanded)
+
+        # Date check: if the user gave a journey date and the announcement
+        # lists specific dates that don't include it, downgrade confidence.
+        date_mismatch = False
+        journey_date = route.journey_date
+        ev_dates = getattr(ev, "dates", []) or []
+        if journey_date and ev_dates:
+            jd = journey_date.date() if hasattr(journey_date, "date") else journey_date
+            if jd not in {d.date() for d in ev_dates}:
+                date_mismatch = True
+
+        # 1) Direct route match: train runs between (expanded) origin and dest.
+        if ev_origin and ev_dest:
+            direct = (
+                (ev_origin in origin_expanded and ev_dest in dest_expanded)
+                or (ev_origin in dest_expanded and ev_dest in origin_expanded)
+            )
+            if direct:
+                if etype in ("cancellation", "partial_cancellation"):
+                    impact = IMPACT_AFFECTED
+                    reason = "Journey affected — Cancellation" + (" (different date)" if date_mismatch else "")
+                elif etype == "diversion":
+                    impact = IMPACT_AFFECTED
+                    reason = "Journey affected — Diversion, check if your stations are skipped"
+                elif etype in ("rescheduling", "regulation", "timings"):
+                    impact = IMPACT_AFFECTED
+                    reason = "Journey affected — Timing change"
+                elif etype in ("special", "new_train"):
+                    impact = IMPACT_INFO
+                    reason = "Potentially useful additional service on your route"
+                elif etype == "stoppage":
+                    impact = IMPACT_POTENTIAL
+                    reason = "Additional stoppage may help your journey"
+                else:
+                    impact = IMPACT_UNCERTAIN
+                    reason = "Train on your route has an announcement — verify details"
+                return impact, reason, dest_st.name, dest_st.code
+
+        # 2) Endpoint-only touch: train touches one end but not the other.
+        if stops_near_origin or stops_near_dest:
+            if etype in ("cancellation", "partial_cancellation") and route_codes:
+                # A cancelled train touching your endpoint could be your train
+                # only if the other endpoint is also on its route (handled
+                # above). Endpoint-only cancellations are uncertain.
+                impact = IMPACT_UNCERTAIN
+                reason = "Impact unclear — Manual verification required (cancellation touches one endpoint)"
+            elif etype in ("special", "new_train"):
+                # A new special train to/from your endpoint, elsewhere unknown:
+                # potentially useful, but not proven to serve your journey.
+                impact = IMPACT_POTENTIAL
+                reason = "Potentially useful — new service touching your route endpoint"
+            elif etype == "stoppage":
+                impact = IMPACT_POTENTIAL
+                reason = "Potentially useful — new stoppage at your station"
+            elif etype in ("diversion", "rescheduling", "timings", "regulation", "extension", "change_of_terminal"):
+                impact = IMPACT_UNCERTAIN
+                reason = "Impact unclear — Manual verification required"
+            else:
+                impact = IMPACT_UNCERTAIN
+                reason = "Impact unclear — Manual verification required"
+
+            if stops_near_origin:
+                return impact, reason, origin_st.name, origin_st.code
+            return impact, reason, dest_st.name, dest_st.code
+
+        return None
+
+    def matches(self, route: SavedRoute, announcement: AnnouncementContent, extracted=None) -> Optional[MatchResult]:
+        """Return MatchResult if announcement may affect the route, else None."""
         origin_st = self.stations.resolve(route.origin)
         dest_st = self.stations.resolve(route.dest)
         if not origin_st or not dest_st:
@@ -90,22 +227,40 @@ class RouteMatcher:
             origin_expanded |= self.stations.nearby_codes(origin_st.code, route.nearby_radius_km)
             dest_expanded |= self.stations.nearby_codes(dest_st.code, route.nearby_radius_km)
 
-        stops_in_ann = self._extract_stops(announcement)
-        if origin_expanded & stops_in_ann:
-            return MatchResult(
-                announcement=announcement,
-                reason="Boarding station impacted",
-                matched_station=origin_st.name,
-                matched_code=origin_st.code,
-            )
-        if dest_expanded & stops_in_ann:
-            return MatchResult(
-                announcement=announcement,
-                reason="Destination station impacted",
-                matched_station=dest_st.name,
-                matched_code=dest_st.code,
-            )
-        return None
+        if extracted is not None:
+            stops = set(extracted.stations or [])
+        else:
+            stops = self._extract_stops(announcement)
+        if not stops and extracted is None:
+            return None
+
+        verdict = self._classify_impact(route, origin_st, dest_st, extracted, stops, origin_expanded, dest_expanded)
+        if verdict is None:
+            return None
+        impact, reason, matched_station, matched_code = verdict
+
+        ev = extracted
+        return MatchResult(
+            announcement=announcement,
+            reason=reason,
+            matched_station=matched_station,
+            matched_code=matched_code,
+            impact=impact,
+            event_type=getattr(ev, "event_type", "other") if ev else "other",
+            train_numbers=list(getattr(ev, "train_numbers", []) or []) if ev else [],
+            train_category=getattr(ev, "train_category", None) if ev else None,
+            train_name=getattr(ev, "train_name", None) if ev else None,
+            origin_code=getattr(ev, "origin_code", None) if ev else None,
+            destination_code=getattr(ev, "destination_code", None) if ev else None,
+            stations=list(getattr(ev, "stations", []) or []) if ev else list(stops),
+            station_names=list(getattr(ev, "station_names", []) or []) if ev else [],
+            dates=[d.isoformat() for d in (getattr(ev, "dates", []) or [])] if ev else [],
+            times=list(getattr(ev, "times", []) or []) if ev else [],
+            is_one_way=bool(getattr(ev, "is_one_way", False)) if ev else False,
+            confidence=float(getattr(ev, "confidence", 0.0)) if ev else 0.0,
+            provenance=dict(getattr(ev, "provenance", {}) or {}) if ev else {},
+            route_text=getattr(ev, "route_text", "") if ev else "",
+        )
 
     def scan(
         self,
@@ -113,12 +268,18 @@ class RouteMatcher:
         origin: str,
         dest: str,
         journey_date: Optional[datetime] = None,
+        extracted_by_id: Optional[dict] = None,
     ) -> list[MatchResult]:
         """Scan announcements for matches to the given route."""
         route = SavedRoute(origin=origin, dest=dest, journey_date=journey_date)
         results = []
         for ann in announcements:
-            match = self.matches(route, ann)
+            extracted = None
+            if extracted_by_id is not None:
+                extracted = extracted_by_id.get(ann.external_id)
+            match = self.matches(route, ann, extracted=extracted)
             if match:
                 results.append(match)
+        _order = {IMPACT_AFFECTED: 0, IMPACT_UNCERTAIN: 1, IMPACT_POTENTIAL: 2, IMPACT_INFO: 3}
+        results.sort(key=lambda m: _order.get(m.impact, 9))
         return results

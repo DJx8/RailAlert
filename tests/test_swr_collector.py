@@ -56,7 +56,11 @@ class TestSWRCollector:
         anns = collect_all(limit=2)
         assert len(anns) >= 1
         for a in anns:
-            assert a.external_id.startswith("518") or a.external_id.startswith("514")
+            assert (
+                a.external_id.startswith("518")
+                or a.external_id.startswith("514")
+                or a.external_id.startswith("swr_preview_")
+            ), a.external_id
             assert len(a.title) > 0
             assert a.source_url.startswith("https://swr.indianrailways.gov.in")
 
