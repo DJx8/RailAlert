@@ -281,7 +281,7 @@ class EntityExtractor:
         ev.dates = parse_dates(text)
         ev.event_type, ev.confidence = detect_event_type(text)
         ev.train_category = detect_train_category(text)
-        ev.train_name = detect_train_name(announcement.title or text)
+        ev.train_name = detect_train_name(text)
         ev.times = parse_times(text)
         ev.is_one_way = bool(re.search(r"one[\s-]?way", text, re.I))
 
