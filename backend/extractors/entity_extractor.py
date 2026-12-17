@@ -220,23 +220,51 @@ def parse_times(text: str) -> list[str]:
     return list(dict.fromkeys(times))
 
 
+# Route patterns: "Train No XXXX Station A -> Station B", "between X and Y", "from X to Y"
+# Capture station names with multiple words, stopping at common delimiters
+ROUTE_ARROW_RE = re.compile(
+    r"Train\s+No\.?\s*\d+\s+(.+?)\s*[->→-]\s*(.+?)(?:\s+(?:Special|Will|will|would|One|Weekly|Daily|Express|Journeys?)|$)",
+    re.I
+)
+ROUTE_WAY_RE = re.compile(
+    r"(\d{4,5})\s+(.+?)\s*(?:->|→|–)\s*(.+?)(?:\s+(?:Special|Will|will|would|One|Weekly|Daily|Express|Journeys?)|$)",
+    re.I
+)
+
+
 def _station_name_span(text: str) -> list[str]:
     """Heuristic: pull candidate station names from 'between X and Y' route text."""
     spans: list[str] = []
+
+    # Strategy 1: "between X and Y" / "from X to Y" patterns (existing)
     for m in BETWEEN_RE.finditer(text):
         spans.append(m.group(1).strip())
         spans.append(m.group(2).strip())
     for m in FROM_TO_RE.finditer(text):
         spans.append(m.group(1).strip())
         spans.append(m.group(2).strip())
-    # Remove trailing punctuation that belongs to the sentence, not the name.
+
+    # Strategy 2: "Train No XXXX StationA -> StationB" patterns
+    for m in ROUTE_ARROW_RE.finditer(text):
+        spans.append(m.group(1).strip())
+        spans.append(m.group(2).strip())
+
+    # Strategy 3: "XXXX StationA -> StationB" patterns (Train No only digits)
+    for m in ROUTE_WAY_RE.finditer(text):
+        spans.append(m.group(2).strip())
+        spans.append(m.group(3).strip())
+
+    # Remove trailing punctuation and non-station words that belong to the sentence, not the name.
     cleaned = []
     for s in spans:
+        # Remove leading non-alphabetic characters like '>' from HTML artifacts
+        s = re.sub(r"^[^\w]+", "", s)
         s = re.sub(r"^(via|the|of)\s+", "", s, flags=re.I)
-        s = re.sub(r"\s*(?:will|shall|to|with|from|on|for|w\.e\.f|and|during|is|has|would)[.,].*$", "", s, flags=re.I)
+        s = re.sub(r"\s*(?:will|shall|to|with|from|on|for|w\.e\.f|and|during|is|has|would|One|Special|Express|Daily|Weekly|Overnight|Journeys?)[.,].*$", "", s, flags=re.I)
         s = re.sub(r"[\s.,;:()\[\]'\"]+$", "", s)
         s = re.sub(r"\s{2,}", " ", s).strip()
-        if len(s) >= 3 and s.lower() not in {"and", "the", "from", "to", "via"}:
+        # Skip common non-station words and empty strings
+        if len(s) >= 3 and s.lower() not in {"and", "the", "from", "to", "via", "one", "special", "express"}:
             cleaned.append(s)
     return cleaned
 
@@ -296,71 +324,4 @@ class EntityExtractor:
             ev.confidence = max(ev.confidence, 0.85)
         elif ev.train_numbers or ev.dates:
             ev.confidence = max(ev.confidence, 0.6)
-        return ev
-
-    def extract_from_detailed(self, announcement) -> ExtractedEvent:
-        """Extract entities from a DetailedAnnouncement with pre-extracted data."""
-        ev = ExtractedEvent()
-
-        ev.train_numbers = getattr(announcement, "train_numbers", []) or []
-        ev.train_names = getattr(announcement, "train_names", []) or []
-        ev.train_categories = getattr(announcement, "train_categories", []) or []
-        ev.dates = getattr(announcement, "dates", []) or []
-        ev.times = getattr(announcement, "times", []) or []
-        ev.stations = getattr(announcement, "stations", []) or []
-        ev.station_names = getattr(announcement, "station_names", []) or []
-        ev.event_type = getattr(announcement, "event_type", "other")
-        ev.confidence = getattr(announcement, "confidence", 0.5)
-        ev.is_one_way = getattr(announcement, "is_one_way", False)
-        ev.route_text = getattr(announcement, "route_text", "")
-        ev.provenance = getattr(announcement, "provenance", {})
-        ev.source_hint = "from_full_extraction"
-
-        if ev.train_numbers and ev.dates:
-            ev.confidence = max(ev.confidence, 0.9)
-        elif ev.train_numbers or ev.dates or ev.stations:
-            ev.confidence = max(ev.confidence, 0.7)
-
-        origin_codes = []
-        dest_codes = []
-
-        routes = announcement.train_names if hasattr(announcement, 'train_names') else []
-        for name in routes:
-            st = self.stations.resolve(name)
-            if st:
-                origin_codes.append(st.code)
-
-        route_texts = []
-        if hasattr(announcement, 'summary'):
-            route_texts = _station_name_span(announcement.summary)
-
-        for bit in route_texts:
-            st = self.stations.resolve(bit)
-            if st and st.code not in origin_codes and st.code not in dest_codes:
-                if not origin_codes:
-                    origin_codes.append(st.code)
-                else:
-                    dest_codes.append(st.code)
-
-        if origin_codes:
-            ev.origin_code = origin_codes[0]
-        if dest_codes:
-            ev.destination_code = dest_codes[0]
-
-        all_stations_from_text = []
-        text = f"{announcement.title} {announcement.content_text}"
-        candidates: list[str] = []
-        for bit in route_texts:
-            candidates.extend(bit.split())
-        for m in re.finditer(r"\b([A-Z]{1,5})\b", text):
-            candidates.append(m.group(1))
-
-        for cand in candidates:
-            st = self.stations.resolve(cand)
-            if st and st.code not in ev.stations and st.code not in all_stations_from_text:
-                ev.stations.append(st.code)
-                if st.name not in ev.station_names:
-                    ev.station_names.append(st.name)
-                all_stations_from_text.append(st.code)
-
         return ev

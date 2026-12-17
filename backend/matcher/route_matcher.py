@@ -100,7 +100,10 @@ class RouteMatcher:
 
     def _extract_stops(self, announcement: AnnouncementContent) -> set[str]:
         """Find station codes in announcement via word-codes and name patterns."""
+        # Check both title and content_text for comprehensive extraction
         text = announcement.title
+        if hasattr(announcement, 'content_text') and announcement.content_text:
+            text = f"{announcement.title} {announcement.content_text}"
         codes = set()
 
         # Strategy 1: uppercase station codes as standalone words
