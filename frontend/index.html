@@ -48,7 +48,7 @@
             loadingDiv.classList.remove('hidden');
 
             try {
-                const res = await fetch(`http://localhost:8001/scan?origin=${encodeURIComponent(origin)}&dest=${encodeURIComponent(dest)}`);
+                const res = await fetch('http://localhost:8001/scan?origin=' + encodeURIComponent(origin) + '&dest=' + encodeURIComponent(dest));
                 const data = await res.json();
 
                 loadingDiv.classList.add('hidden');
@@ -60,24 +60,62 @@
 
                 data.forEach(item => {
                     const card = document.createElement('div');
-                    card.className = 'bg-white p-6 rounded-xl shadow border-l-4 border-indigo-600';
-                    card.innerHTML = `
-                        <div class="flex justify-between items-start mb-2">
-                            <span class="text-xs font-semibold px-2.5 py-0.5 bg-indigo-100 text-indigo-800 rounded">${item.reason}</span>
-                            <span class="text-xs text-gray-400">ID: ${item.id}</span>
-                        </div>
-                        <h3 class="text-lg font-bold mb-2">${item.title}</h3>
-                        <div class="flex items-center">
-                            <a href="${item.url}" target="_blank" class="text-indigo-600 hover:underline text-sm font-medium">View Source Announcement →</a>
-                            <button onclick="sendFeedback('${item.id}', 'positive')" class="ml-2 bg-green-600 hover:bg-green-700 text-white text-xs rounded px-1 py-0.5 rounded-full">❤️</a>
-                            <button onclick="sendFeedback('${item.id}', 'negative')" class="ml-2 bg-red-600 hover:bg-red-700 text-white text-xs rounded px-1 py-0.5 rounded-full">❌</a>
-                        </div>
-                    `;
+                    const impactClass = item.impact === 'affected' ? 'border-red-600' : item.impact === 'potentially_affected' ? 'border-orange-600' : item.impact === 'info_new_option' ? 'border-green-600' : 'border-indigo-600';
+                    card.className = 'bg-white p-6 rounded-xl shadow border-l-4 ' + impactClass;
+
+                    let trainsHtml = '';
+                    if (item.train_numbers && item.train_numbers.length > 0) {
+                        trainsHtml = '<div class="mt-3 pt-3 border-t"><strong>Train:</strong> ';
+                        if (item.train_name) {
+                            trainsHtml += item.train_name + ' ';
+                        }
+                        trainsHtml += '#' + item.train_numbers.join(', ');
+                        if (item.train_category) {
+                            const catLabel = item.train_category.replace('_', ' ').toUpperCase();
+                            trainsHtml += ' <span class="text-xs bg-gray-100 px-2 py-0.5 rounded">' + catLabel + '</span>';
+                        }
+                        trainsHtml += '</div>';
+                    }
+
+                    let routeHtml = '';
+                    if (item.origin_code || item.destination_code) {
+                        routeHtml = '<div class="mt-2 text-sm"><strong>Route:</strong> ' + (item.origin_code || '—') + ' → ' + (item.destination_code || '—') + '</div>';
+                    }
+
+                    if (item.stations && item.stations.length > 0) {
+                        routeHtml += '<div class="text-xs text-gray-500">Stations: ' + item.stations.slice(0, 5).join(', ') + (item.stations.length > 5 ? '...' : '') + '</div>';
+                    }
+
+                    let datesHtml = '';
+                    if (item.dates && item.dates.length > 0) {
+                        datesHtml = '<div class="text-xs text-gray-500">Dates: ' + item.dates.join(', ') + '</div>';
+                    }
+
+                    let timesHtml = '';
+                    if (item.times && item.times.length > 0) {
+                        timesHtml = '<div class="text-xs text-gray-500">Times: ' + item.times.join(', ') + '</div>';
+                    }
+
+                    card.innerHTML = '<div class="flex justify-between items-start mb-2">' +
+                        '<span class="text-xs font-semibold px-2.5 py-0.5 bg-indigo-100 text-indigo-800 rounded">' + item.event_type.toUpperCase() + '</span>' +
+                        '<span class="text-xs text-gray-400">' + item.impact.replace('_', ' ') + '</span>' +
+                        '</div>' +
+                        '<h3 class="text-lg font-bold mb-2">' + item.title + '</h3>' +
+                        trainsHtml +
+                        routeHtml +
+                        datesHtml +
+                        timesHtml +
+                        '<div class="mt-3 text-sm text-gray-600">' + item.reason + '</div>' +
+                        '<div class="flex items-center mt-3">' +
+                        '<a href="' + item.url + '" target="_blank" class="text-indigo-600 hover:underline text-sm font-medium">View Official Announcement →</a>' +
+                        '<button onclick="sendFeedback(\'' + item.id + '\', \'positive\')" class="ml-2 bg-green-600 hover:bg-green-700 text-white text-xs rounded px-1 py-0.5 rounded-full">👍</button>' +
+                        '<button onclick="sendFeedback(\'' + item.id + '\', \'negative\')" class="ml-2 bg-red-600 hover:bg-red-700 text-white text-xs rounded px-1 py-0.5 rounded-full">👎</button>' +
+                        '</div>';
                     resultsDiv.appendChild(card);
                 });
             } catch (err) {
                 loadingDiv.classList.add('hidden');
-                resultsDiv.innerHTML = `<div class="bg-red-50 p-4 rounded text-red-700">Error connecting to backend API: ${err.message}</div>`;
+                resultsDiv.innerHTML = '<div class="bg-red-50 p-4 rounded text-red-700">Error connecting to backend API: ' + err.message + '</div>';
             }
         }
 
@@ -90,7 +128,7 @@
                 });
                 const result = await res.json();
                 if (result.status === 'received') {
-                    alert(`Thank you for your feedback (${score})!`);
+                    alert('Thank you for your feedback (' + score + ')!');
                 }
             } catch (err) {
                 alert('Could not send feedback. Is the backend server running?');

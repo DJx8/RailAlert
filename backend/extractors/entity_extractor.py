@@ -150,19 +150,29 @@ def parse_train_numbers(text: str) -> list[str]:
 
 
 # Ordered rules: (event_key, pattern). Checked in priority order.
+# IMPORTANT: More specific patterns come first to avoid false matches
 EVENT_RULES_ORDERED: list[tuple[str, str]] = [
-    ("partial_cancellation", r"partial(?:ly)?\s+cancell?\w*|cancelled between|short[\s-]?terminat\w+"),
-    ("cancellation", r"cancell?\w*"),
-    ("change_of_terminal", r"change of (?:terminal|originating station)|shift\w*\s+(?:to|of).{0,20}terminal|terminat\w+\s+(?:at|from)"),
-    ("diversion", r"divert\w+|deviat\w+\s+via"),
-    ("rescheduling", r"reschedul\w+|revised (?:timing|schedule|departure|arrival)|timings?\s+(?:revised|changed|modified)"),
-    ("regulation", r"regulat\w+"),
-    ("stoppage", r"additional stoppage|extra stoppage|temporary stoppage|new stoppage|stoppage at"),
-    ("timings", r"timing|time table|timetable|revision in timings|revised timings"),
-    ("extension", r"exten\w+|continu\w+|periodicity"),
-    ("new_train", r"new train|inaugural|flagged off|introduced"),
-    ("special", r"special train|special\b"),
-    ("coach", r"additional coach|extra coach"),
+    # Special trains take priority - "special train" or "train on demand"
+    ("special", r"special train|special\s*train|train on demand|special\s*vande\s*bharat"),
+    # Cancellations must mention trains explicitly
+    ("partial_cancellation", r"train.*cancell(?:ed|ing)|cancell(?:ed|ing).*train|cancelled.*train|train.*cancelled|short[-\s]?terminat(?:e|ion)"),
+    ("cancellation", r"train.*cancell(?:ed|ing)|cancell(?:ed|ing).*train|will (?:remain )?cancelled|is cancelled"),
+    # Diversion must involve trains
+    ("diversion", r"train.*divert(?:ed|ing)|divert(?:ed|ing).*train|alternative route.*train"),
+    # Rescheduling/timings for trains
+    ("rescheduling", r"train.*reschedul(?:e|ing)|timings?\s*(?:revised|changed|modified).*train|train.*revised\s*timings"),
+    # Regulation of train services
+    ("regulation", r"train.*regulat(?:e|ing)|regulat(?:e|ing).*train|train.*regulated"),
+    # Stoppage changes
+    ("stoppage", r"additional stoppage|extra stoppage|temporary stoppage|new stoppage|stoppage at.*station"),
+    # Timetables
+    ("timings", r"timetable|timings?\s*(?:revised|changed|modified)|schedule.*revision"),
+    # Extensions
+    ("extension", r"train.*extended|extension.*train|continu(?:ation|e).*train"),
+    # Terminal changes
+    ("change_of_terminal", r"change of terminal|terminal.*change|shift.*terminal|to.*terminal"),
+    # Coach changes
+    ("coach", r"additional coach|extra coach|coach.*added"),
 ]
 
 EVENT_RULES = EVENT_RULES_ORDERED
