@@ -259,25 +259,32 @@ ROUTE_WAY_RE = re.compile(
 
 def _station_name_span(text: str) -> list[str]:
     """Heuristic: pull candidate station names from 'between X and Y' route text."""
+    seen_spans: set[str] = set()
     spans: list[str] = []
+
+    def add_span(s: str):
+        s = s.strip()
+        if s and s not in seen_spans:
+            seen_spans.add(s)
+            spans.append(s)
 
     # Strategy 1: "between X and Y" / "from X to Y" patterns (existing)
     for m in BETWEEN_RE.finditer(text):
-        spans.append(m.group(1).strip())
-        spans.append(m.group(2).strip())
+        add_span(m.group(1).strip())
+        add_span(m.group(2).strip())
     for m in FROM_TO_RE.finditer(text):
-        spans.append(m.group(1).strip())
-        spans.append(m.group(2).strip())
+        add_span(m.group(1).strip())
+        add_span(m.group(2).strip())
 
     # Strategy 2: "Train No XXXX StationA -> StationB" patterns
     for m in ROUTE_ARROW_RE.finditer(text):
-        spans.append(m.group(1).strip())
-        spans.append(m.group(2).strip())
+        add_span(m.group(1).strip())
+        add_span(m.group(2).strip())
 
     # Strategy 3: "XXXX StationA -> StationB" patterns (Train No only digits)
     for m in ROUTE_WAY_RE.finditer(text):
-        spans.append(m.group(2).strip())
-        spans.append(m.group(3).strip())
+        add_span(m.group(2).strip())
+        add_span(m.group(3).strip())
 
     # Remove trailing punctuation and non-station words that belong to the sentence, not the name.
     cleaned = []
@@ -291,6 +298,7 @@ def _station_name_span(text: str) -> list[str]:
         # Skip common non-station words and empty strings
         if len(s) >= 3 and s.lower() not in {"and", "the", "from", "to", "via", "one", "special", "express"}:
             cleaned.append(s)
+
     return cleaned
 
 
