@@ -403,22 +403,86 @@ class EntityExtractor:
     def _split_by_train_sections(self, text: str) -> list[str]:
         """Split announcement text into per-train sections.
 
-        Splits by major sections (I., II., III.) that start at beginning of line
-        or after whitespace/newlines, then identifies train patterns within.
-        Each train gets one section.
+        Splits by major sections (I., II., III.) that appear after newlines,
+        not in the title line. Each train gets one section.
         """
         sections = []
 
-        # Split by section markers that start a new paragraph:
-        # - At start of text (^)
-        # - After newline (\n) or space followed by section marker
-        # NOT after just "/" (which would be the title format like "2026/II.")
-        section_marker_re = re.compile(r'(?:^|[\n])\s*([IVX]+\.)\s+', re.I)
-        section_positions = [0]
-        for m in section_marker_re.finditer(text):
-            # Avoid duplicate positions
-            if m.start() not in section_positions:
-                section_positions.append(m.start())
+        # Find the first newline - title ends there
+        first_newline = text.find('\n')
+        if first_newline == -1:
+            first_newline = len(text)
+
+        # Process content AFTER the title line
+        body_text = text[first_newline:]
+
+        # Split by section markers that start at the beginning of a line:
+        # These are actual section markers, not part of the title
+        section_marker_re = re.compile(r'^([IVX]+\.)\s*', re.MULTILINE | re.I)
+        section_positions = []
+
+        for m in section_marker_re.finditer(body_text):
+            section_positions.append(m.start())
+
+        # If no section markers, process the whole body
+        if not section_positions:
+            sections.append(body_text.strip())
+        else:
+            # Process each section, including the title line as a potential first section
+            all_positions = [0] + section_positions
+            for i, pos in enumerate(all_positions):
+                if pos + 1 <= first_newline and i == 0:
+                    continue  # Skip title line when it would be section 0
+
+                start = pos
+                end = all_positions[i + 1] if i + 1 < len(all_positions) else len(body_text)
+                section_text = body_text[start:end].strip()
+
+                if len(section_text) < 30:
+                    continue
+
+                # Find train patterns in this section
+                train_pattern = r'Train\s+No\.?\s*(\d{4,5}(?:[/-]\d{4,5})?)'
+                matches = list(re.finditer(train_pattern, section_text, re.I))
+
+                if not matches:
+                    sections.append(section_text)
+                    continue
+
+                # Get unique train numbers in this section
+                train_nums = set()
+                for m in matches:
+                    trn_nums = m.group(1)
+                    if '/' in trn_nums:
+                        train_nums.update(trn_nums.split('/'))
+                    else:
+                        train_nums.add(trn_nums)
+
+                # If only one unique train, take the whole section
+                if len(train_nums) == 1:
+                    sections.append(section_text)
+                else:
+                    # Multiple trains in one section - split by train mentions
+                    seen_nums = set()
+                    for j, m in enumerate(matches):
+                        trn_nums = m.group(1)
+                        nums_to_check = trn_nums.split('/') if '/' in trn_nums else [trn_nums]
+
+                        if any(n in seen_nums for n in nums_to_check):
+                            continue
+
+                        seen_nums.update(nums_to_check)
+                        section_start = m.start()
+                        if j + 1 < len(matches):
+                            section_end = matches[j + 1].start()
+                        else:
+                            section_end = len(section_text)
+
+                        subsection = section_text[section_start:section_end].strip()
+                        if len(subsection) > 20:
+                            sections.append(subsection)
+
+        return sections
 
         # Process each section
         for i in range(len(section_positions)):
