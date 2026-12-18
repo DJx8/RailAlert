@@ -273,16 +273,34 @@ class RouteMatcher:
         journey_date: Optional[datetime] = None,
         extracted_by_id: Optional[dict] = None,
     ) -> list[MatchResult]:
-        """Scan announcements for matches to the given route."""
+        """Scan announcements for matches to the given route.
+
+        Each announcement may have multiple extracted events (one per train).
+        We process each event independently and create separate matches.
+        """
         route = SavedRoute(origin=origin, dest=dest, journey_date=journey_date)
         results = []
         for ann in announcements:
-            extracted = None
+            # Get all extracted events for this announcement (now a list)
+            extracted_list = None
             if extracted_by_id is not None:
-                extracted = extracted_by_id.get(ann.external_id)
-            match = self.matches(route, ann, extracted=extracted)
-            if match:
-                results.append(match)
+                extracted_list = extracted_by_id.get(ann.external_id)
+
+            # Handle single event (backward compatibility) or list of events
+            events_to_process = []
+            if extracted_list is None:
+                events_to_process = [None]
+            elif isinstance(extracted_list, list):
+                events_to_process = extracted_list if extracted_list else [None]
+            else:
+                # Single event object (old format)
+                events_to_process = [extracted_list]
+
+            for extracted in events_to_process:
+                match = self.matches(route, ann, extracted=extracted)
+                if match:
+                    results.append(match)
+
         _order = {IMPACT_AFFECTED: 0, IMPACT_UNCERTAIN: 1, IMPACT_POTENTIAL: 2, IMPACT_INFO: 3}
         results.sort(key=lambda m: _order.get(m.impact, 9))
         return results

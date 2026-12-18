@@ -24,14 +24,14 @@ OLD_NAMES = {
     "BELLARY": "BALAPUR",
     "GULBARGA": "KALABURAGI",
     "HUBLI": "HUBBALLI",
-    "MANGALORE": "MANGALURU",
     "CHENNAE": "CHENNAI",
     "DELHI": "DELHI",
     "PUNE": "PUNE",
 }
 
-# User-friendly aliases for well-known stations not in the dataset or differently named.
+# User-friendly aliases for well-known stations or renamed places.
 # The value is the code to return.
+# Also handles renamed city names (Mysuru->MYS, Mangaluru->MAQ etc.)
 STATION_ALIASES = {
     "hazrat nizamuddin": "NZM",
     "nizamuddin": "NZM",
@@ -40,6 +40,9 @@ STATION_ALIASES = {
     "mangalore central": "MAQ",
     "mangaluru central": "MAQ",
     "mangalore": "MAQ",
+    "mangaluru": "MAQ",
+    "mysuru": "MYS",
+    "mysore": "MYS",
     "shivajinagar": "CSB",
     "shalimar": "SLT",
     "palayam": "PAM",
@@ -69,6 +72,9 @@ def _norm(name: str) -> str:
     n = re.sub(r"\s+", " ", n).strip()
     for old, new in OLD_NAMES.items():
         n = n.replace(old.lower(), new.lower())
+    # Normalize renamed station name variants (city name changes)
+    n = re.sub(r"\b(mysuru)\b", "mysore bengaluru", n)  # Mysuru -> MYS (MYSORE JN)
+    n = re.sub(r"\b(mangaluru)\b", "mangalore", n)  # Mangaluru -> MANGALORE CNTL
     return re.sub(r"([a-z])\1+", r"\1", n)
 
 

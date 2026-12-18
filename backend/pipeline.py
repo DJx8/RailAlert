@@ -86,13 +86,13 @@ def collect_all(
     if not all_ads:
         return []
 
-    # 2. Extract structured entities
+    # 2. Extract structured entities (per-train)
     stations_dir = StationDirectory()
     extractor = EntityExtractor(stations_dir)
-    extracted_by_id = {}
+    extracted_by_id: dict[str, list] = {}
     for ann in all_ads:
         try:
-            extracted_by_id[ann.external_id] = extractor.extract(ann)
+            extracted_by_id[ann.external_id] = extractor.extract_all(ann)
         except Exception:
             extracted_by_id[ann.external_id] = None
 

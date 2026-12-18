@@ -16,6 +16,13 @@ from backend.reference.stations import StationDirectory
 # 5-digit train numbers, sometimes with a / for the return trip (20657/20658).
 TRAIN_RE = re.compile(r"\b(\d{4,5})\s*[/–-]\s*(\d{4,5})\b|\b(\d{5})\b")
 
+# Pattern to split announcements by train sections: "Train No XXXX Station -> Station"
+# This creates separate extraction contexts per train
+TRAIN_SECTION_RE = re.compile(
+    r"(Train\s+No\.?\s*\d+(?:[/-]\d+)?\s+(?:[^.]*?)\s*[->→-]\s*[^.]+?)(?=\s*(?:Train\s+No\.?|I\.|II\.|III\.|$))",
+    re.I | re.DOTALL
+)
+
 # "between X and Y" / "from X to Y" / "X - Y" route hints.
 BETWEEN_RE = re.compile(
     r"\bbetween\s+(.{3,60}?)\s+(?:and|&\s*)\s*(.{3,60})",
@@ -23,12 +30,13 @@ BETWEEN_RE = re.compile(
 )
 FROM_TO_RE = re.compile(r"\bfrom\s+(.{3,40}?)\s+to\s+(.{3,40})", re.I)
 
-# Dates like 27.12.2026, 27-12-2026, 27/12/2026, 27 Dec 2026.
+# Dates like 27.12.2026, 27-12-2026, 27/12/2026, 27 Dec 2026, December 18, 2026.
 DATE_RE = re.compile(
     r"\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b"
 )
+# Month first formats: December 18, 2026 / 18 December 2026
 DATE_MONTH_RE = re.compile(
-    r"\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+(\d{2,4})\b",
+    r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+(\d{1,2}),?\s+(\d{2,4})\b|\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+(\d{2,4})\b",
     re.I,
 )
 MONTHS = {
@@ -98,7 +106,7 @@ class ExtractedEvent:
 
 
 def parse_dates(text: str) -> list[datetime]:
-    """Extract all dates, accepting dd.mm.yyyy and dd Mon yyyy forms."""
+    """Extract all dates, accepting dd.mm.yyyy, dd Mon yyyy, and Month d, yyyy forms."""
     dates: list[datetime] = []
     seen: set[str] = set()
     for m in DATE_RE.finditer(text):
@@ -118,9 +126,15 @@ def parse_dates(text: str) -> list[datetime]:
         except ValueError:
             pass
     for m in DATE_MONTH_RE.finditer(text):
-        d = int(m.group(1))
-        mo = MONTHS.get(m.group(2).lower()[:3])
-        y = int(m.group(3))
+        # Could be either Month Day Year (groups 1,2,3) or Day Month Year (groups 4,5,6)
+        if m.group(1):  # Month first: December 18, 2026
+            mo = MONTHS.get(m.group(1).lower()[:3])
+            d = int(m.group(2))
+            y = int(m.group(3))
+        else:  # Day first: 18 December 2026
+            d = int(m.group(4))
+            mo = MONTHS.get(m.group(5).lower()[:3])
+            y = int(m.group(6))
         if y < 100:
             y += 2000
         if mo is None or not (1 <= d <= 31):
@@ -154,9 +168,10 @@ def parse_train_numbers(text: str) -> list[str]:
 EVENT_RULES_ORDERED: list[tuple[str, str]] = [
     # Special trains take priority - "special train" or "train on demand"
     ("special", r"special train|special\s*train|train on demand|special\s*vande\s*bharat"),
-    # Cancellations must mention trains explicitly
-    ("partial_cancellation", r"train.*cancell(?:ed|ing)|cancell(?:ed|ing).*train|cancelled.*train|train.*cancelled|short[-\s]?terminat(?:e|ion)"),
-    ("cancellation", r"train.*cancell(?:ed|ing)|cancell(?:ed|ing).*train|will (?:remain )?cancelled|is cancelled"),
+    # Cancellations - general cancellation (no train context required)
+    ("cancellation", r"\bcancellation\b|will (?:remain )?cancelled|is cancelled"),
+    # Partial cancellations - train-specific cancellation patterns
+    ("partial_cancellation", r"cancelled.*train|train.*cancelled|train.*cancell(?:ed|ing|ation)|cancell(?:ed|ing|ation).*train|short[-\s]?terminat(?:e|ion)"),
     # Diversion must involve trains
     ("diversion", r"train.*divert(?:ed|ing)|divert(?:ed|ing).*train|alternative route.*train"),
     # Rescheduling/timings for trains
@@ -233,11 +248,11 @@ def parse_times(text: str) -> list[str]:
 # Route patterns: "Train No XXXX Station A -> Station B", "between X and Y", "from X to Y"
 # Capture station names with multiple words, stopping at common delimiters
 ROUTE_ARROW_RE = re.compile(
-    r"Train\s+No\.?\s*\d+\s+(.+?)\s*[->→-]\s*(.+?)(?:\s+(?:Special|Will|will|would|One|Weekly|Daily|Express|Journeys?)|$)",
+    r"Train\s+No\.?\s*\d+(?:[/-]\d+)?\s+(.+?)\s*(?:–|-|→|->)\s*(.+?)(?:\s+[^,;]*(?:Cancel|cancel|Schedule|schedule|Express|Special|Will|will|One|Weekly|Daily|Journeys?)|$)",
     re.I
 )
 ROUTE_WAY_RE = re.compile(
-    r"(\d{4,5})\s+(.+?)\s*(?:->|→|–)\s*(.+?)(?:\s+(?:Special|Will|will|would|One|Weekly|Daily|Express|Journeys?)|$)",
+    r"(\d{4,5})\s+(.+?)\s*(?:–|-|→|->)\s*(.+?)(?:\s+[^,;]*(?:Cancel|cancel|Schedule|schedule|Express|Special|Will|will|One|Weekly|Daily|Journeys?)|$)",
     re.I
 )
 
@@ -284,7 +299,8 @@ class EntityExtractor:
         self.stations = stations or StationDirectory()
 
     def extract(self, announcement) -> ExtractedEvent:
-        """Extract entities from an announcement (has .title and .content_text)."""
+        """Extract entities from an announcement (has .title and .content_text).
+        Returns a single combined event for backward compatibility."""
         text = f"{announcement.title} {announcement.content_text}"
         ev = ExtractedEvent()
         ev.train_numbers = parse_train_numbers(text)
@@ -334,4 +350,171 @@ class EntityExtractor:
             ev.confidence = max(ev.confidence, 0.85)
         elif ev.train_numbers or ev.dates:
             ev.confidence = max(ev.confidence, 0.6)
+        return ev
+
+    def extract_all(self, announcement) -> list[ExtractedEvent]:
+        """Extract entities for each train mentioned in an announcement.
+
+        Splits the announcement text by train patterns so each train gets
+        its own record with properly attributed dates, times, stations, and events.
+        When a train pair (e.g., 06265/06266) is mentioned, creates one event for the pair.
+        """
+        text = f"{announcement.title} {announcement.content_text}"
+
+        # Split by train section patterns
+        sections = self._split_by_train_sections(text)
+
+        if not sections:
+            # Fallback: treat entire text as one section
+            sections = [text]
+
+        events = []
+        seen_train_pairs: set[tuple[str, ...]] = set()
+
+        for i, section in enumerate(sections):
+            ev = self._extract_from_section(section, i == 0, text)
+            if ev.train_numbers:
+                trn_key = tuple(sorted(ev.train_numbers))
+
+                # Skip if we've already seen this exact train list
+                if trn_key in seen_train_pairs:
+                    continue
+
+                seen_train_pairs.add(trn_key)
+                events.append(ev)
+
+        if not events:
+            # Final fallback: extract as one combined event
+            ev = self.extract(announcement)
+            if ev.train_numbers:
+                events.append(ev)
+
+        return events
+
+    def _split_by_train_sections(self, text: str) -> list[str]:
+        """Split announcement text into per-train sections.
+
+        Splits by numbered sections (I., II., III.) first, then identifies
+        train patterns within each section. Each train gets one section.
+        """
+        sections = []
+
+        # Split by section markers: I., II., III., IV., V.
+        section_marker_re = re.compile(r'\b([IVX]+\.)\s+', re.I)
+        section_positions = [0]
+        for m in section_marker_re.finditer(text):
+            section_positions.append(m.start())
+
+        # Process each section
+        for i in range(len(section_positions)):
+            start = section_positions[i]
+            end = section_positions[i + 1] if i + 1 < len(section_positions) else len(text)
+            section_text = text[start:end].strip()
+
+            if len(section_text) < 30:
+                continue
+
+            # Find all train mentions (both pairs and singles)
+            train_pattern = r'Train\s+No\.?\s*(\d{4,5}(?:[/-]\d{4,5})?)'
+            matches = list(re.finditer(train_pattern, section_text, re.I))
+
+            if not matches:
+                # No train pattern, keep section as-is
+                sections.append(section_text)
+                continue
+
+            # Group consecutive train mentions into logical units
+            # A train pair (XX/YY) should be one unit, not two
+            processed_nums = set()
+            for j, m in enumerate(matches):
+                trn_nums = m.group(1)
+                if trn_nums in processed_nums:
+                    continue  # Already processed
+
+                # Find the extent of this train's description
+                section_start = m.start()
+                if j + 1 < len(matches):
+                    section_end = matches[j + 1].start()
+                else:
+                    section_end = len(section_text)
+
+                # If this is a pair (has /), mark both as processed
+                if '/' in trn_nums:
+                    processed_nums.update(trn_nums.split('/'))
+                else:
+                    processed_nums.add(trn_nums)
+
+                subsection = section_text[section_start:section_end].strip()
+                if len(subsection) > 20:
+                    sections.append(subsection)
+
+        return sections
+
+    def _extract_from_section(self, section: str, is_first: bool, full_text: str) -> ExtractedEvent:
+        """Extract a single event from a train section."""
+        ev = ExtractedEvent()
+
+        # Extract train numbers from this section only
+        ev.train_numbers = parse_train_numbers(section)
+
+        # Extract route/stations context from this section
+        route_bits = _station_name_span(section)
+        ev.route_text = " | ".join(route_bits)
+
+        # Extract station candidates from this section
+        candidates: list[str] = []
+        candidates.extend(route_bits)
+        for m in re.finditer(r"\b([A-Z]{1,5})\b", section):
+            candidates.append(m.group(1))
+
+        # Validate stations - only add codes that exist in the database
+        for cand in candidates:
+            st = self.stations.resolve(cand)
+            if st and st.code not in ev.stations:
+                # Check if it's a real station (not a spurious match)
+                if self.stations.is_known(st.code) or st.name == st.code:
+                    ev.stations.append(st.code)
+                    if st.name not in ev.station_names:
+                        ev.station_names.append(st.name)
+
+        # Extract dates/times from this section (not full text)
+        ev.dates = parse_dates(section)
+        ev.times = parse_times(section)
+
+        # Detect event type from this section only
+        ev.event_type, ev.confidence = detect_event_type(section)
+
+        # Detect train name from this section
+        ev.train_name = detect_train_name(section)
+        ev.train_category = detect_train_category(section)
+
+        ev.is_one_way = bool(re.search(r"one[\s-]?way", section, re.I))
+
+        # Origin/destination from resolved route
+        resolved_route: list[str] = []
+        for bit in route_bits:
+            st = self.stations.resolve(bit)
+            if st and st.code not in resolved_route:
+                resolved_route.append(st.code)
+        if len(resolved_route) >= 2:
+            ev.origin_code, ev.destination_code = resolved_route[0], resolved_route[1]
+        elif resolved_route:
+            ev.origin_code = resolved_route[0]
+
+        # Provenance tracking
+        ev.provenance = {
+            "train_numbers": "extracted_from_section" if ev.train_numbers else "not_specified",
+            "dates": "extracted_from_section" if ev.dates else "not_specified",
+            "stations": "extracted_from_validation" if ev.stations else "not_specified",
+            "train_category": "extracted_from_official_announcement" if ev.train_category else "not_specified",
+            "train_name": "extracted_from_official_announcement" if ev.train_name else "not_specified",
+            "times": "extracted_from_section" if ev.times else "not_specified",
+        }
+
+        # Confidence based on what we found
+        if ev.train_numbers and ev.dates:
+            ev.confidence = max(ev.confidence, 0.85)
+        elif ev.train_numbers or ev.dates:
+            ev.confidence = max(ev.confidence, 0.6)
+
         return ev
