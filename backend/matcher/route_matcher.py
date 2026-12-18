@@ -58,6 +58,7 @@ class MatchResult:
     matched_code: str
     impact: str = IMPACT_UNCERTAIN
     event_type: str = "other"
+    title: str = ""
     train_numbers: list = None
     train_category: Optional[str] = None
     train_name: Optional[str] = None
@@ -250,6 +251,7 @@ class RouteMatcher:
             matched_code=matched_code,
             impact=impact,
             event_type=getattr(ev, "event_type", "other") if ev else "other",
+            title=getattr(ev, "title", "") if ev else "",
             train_numbers=list(getattr(ev, "train_numbers", []) or []) if ev else [],
             train_category=getattr(ev, "train_category", None) if ev else None,
             train_name=getattr(ev, "train_name", None) if ev else None,

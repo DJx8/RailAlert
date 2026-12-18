@@ -93,6 +93,7 @@ class ExtractedEvent:
     dates: list[datetime] = field(default_factory=list)
     event_type: str = "other"
     route_text: str = ""
+    title: str = ""  # Section-specific title for this event
     confidence: float = 0.0
 
     train_category: Optional[str] = None
@@ -479,6 +480,14 @@ class EntityExtractor:
     def _extract_from_section(self, section: str, is_first: bool, full_text: str) -> ExtractedEvent:
         """Extract a single event from a train section."""
         ev = ExtractedEvent()
+
+        # Extract a title for this section (first line or sentence describing the event)
+        # Look for patterns like "Train No. XXXX ... Cancelled on DATE" or "Regulation of Train..."
+        title_match = re.match(r'([^.\n]+(?:\.\s|$))', section.strip())
+        if title_match:
+            ev.title = title_match.group(1).strip().rstrip('.').strip()
+        else:
+            ev.title = section[:100].strip()
 
         # Extract train numbers from this section only
         ev.train_numbers = parse_train_numbers(section)
