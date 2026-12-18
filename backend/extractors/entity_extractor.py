@@ -403,8 +403,8 @@ class EntityExtractor:
     def _split_by_train_sections(self, text: str) -> list[str]:
         """Split announcement text into per-train sections.
 
-        Splits by major sections (I., II., III.) that appear after newlines,
-        not in the title line. Each train gets one section.
+        Splits by major sections (I., II., III.) that appear at start of lines,
+        after the title line. Each train gets one section.
         """
         sections = []
 
@@ -413,11 +413,15 @@ class EntityExtractor:
         if first_newline == -1:
             first_newline = len(text)
 
-        # Process content AFTER the title line
-        body_text = text[first_newline:]
+        # Process content AFTER the title line (strip leading whitespace/newlines)
+        body_text = text[first_newline:].lstrip('\n ')
 
-        # Split by section markers that start at the beginning of a line:
-        # These are actual section markers, not part of the title
+        # If body is empty, return empty
+        if not body_text:
+            return sections
+
+        # Split by section markers that start at the beginning of a paragraph:
+        # These are actual section markers (I., II., III.)
         section_marker_re = re.compile(r'^([IVX]+\.)\s*', re.MULTILINE | re.I)
         section_positions = []
 
@@ -426,14 +430,11 @@ class EntityExtractor:
 
         # If no section markers, process the whole body
         if not section_positions:
-            sections.append(body_text.strip())
+            sections.append(body_text)
         else:
-            # Process each section, including the title line as a potential first section
+            # Process each section starting from each marker
             all_positions = [0] + section_positions
             for i, pos in enumerate(all_positions):
-                if pos + 1 <= first_newline and i == 0:
-                    continue  # Skip title line when it would be section 0
-
                 start = pos
                 end = all_positions[i + 1] if i + 1 < len(all_positions) else len(body_text)
                 section_text = body_text[start:end].strip()
@@ -447,97 +448,39 @@ class EntityExtractor:
 
                 if not matches:
                     sections.append(section_text)
-                    continue
-
-                # Get unique train numbers in this section
-                train_nums = set()
-                for m in matches:
-                    trn_nums = m.group(1)
-                    if '/' in trn_nums:
-                        train_nums.update(trn_nums.split('/'))
-                    else:
-                        train_nums.add(trn_nums)
-
-                # If only one unique train, take the whole section
-                if len(train_nums) == 1:
-                    sections.append(section_text)
                 else:
-                    # Multiple trains in one section - split by train mentions
-                    seen_nums = set()
-                    for j, m in enumerate(matches):
+                    # Get unique train numbers in this section
+                    train_nums = set()
+                    for m in matches:
                         trn_nums = m.group(1)
-                        nums_to_check = trn_nums.split('/') if '/' in trn_nums else [trn_nums]
-
-                        if any(n in seen_nums for n in nums_to_check):
-                            continue
-
-                        seen_nums.update(nums_to_check)
-                        section_start = m.start()
-                        if j + 1 < len(matches):
-                            section_end = matches[j + 1].start()
+                        if '/' in trn_nums:
+                            train_nums.update(trn_nums.split('/'))
                         else:
-                            section_end = len(section_text)
+                            train_nums.add(trn_nums)
 
-                        subsection = section_text[section_start:section_end].strip()
-                        if len(subsection) > 20:
-                            sections.append(subsection)
-
-        return sections
-
-        # Process each section
-        for i in range(len(section_positions)):
-            start = section_positions[i]
-            end = section_positions[i + 1] if i + 1 < len(section_positions) else len(text)
-            section_text = text[start:end].strip()
-
-            if len(section_text) < 30:
-                continue
-
-            # Find train patterns in this section
-            train_pattern = r'Train\s+No\.?\s*(\d{4,5}(?:[/-]\d{4,5})?)'
-            matches = list(re.finditer(train_pattern, section_text, re.I))
-
-            if not matches:
-                # No train pattern in this section, keep as-is
-                sections.append(section_text)
-                continue
-
-            # Get unique train numbers in this section
-            train_nums = set()
-            for m in matches:
-                trn_nums = m.group(1)
-                if '/' in trn_nums:
-                    train_nums.update(trn_nums.split('/'))
-                else:
-                    train_nums.add(trn_nums)
-
-            # If only one unique train, take the whole section
-            if len(train_nums) == 1:
-                sections.append(section_text)
-            else:
-                # Multiple trains in one section - split by train mentions
-                seen_nums = set()
-                for j, m in enumerate(matches):
-                    trn_nums = m.group(1)
-                    nums_to_check = trn_nums.split('/') if '/' in trn_nums else [trn_nums]
-
-                    # Skip if we've already processed all these train numbers
-                    if any(n in seen_nums for n in nums_to_check):
-                        continue
-
-                    # Mark as seen
-                    seen_nums.update(nums_to_check)
-
-                    # Find extent
-                    section_start = m.start()
-                    if j + 1 < len(matches):
-                        section_end = matches[j + 1].start()
+                    # If only one unique train, take the whole section
+                    if len(train_nums) == 1:
+                        sections.append(section_text)
                     else:
-                        section_end = len(section_text)
+                        # Multiple trains in one section - split by train mentions
+                        seen_nums = set()
+                        for j, m in enumerate(matches):
+                            trn_nums = m.group(1)
+                            nums_to_check = trn_nums.split('/') if '/' in trn_nums else [trn_nums]
 
-                    subsection = section_text[section_start:section_end].strip()
-                    if len(subsection) > 20:
-                        sections.append(subsection)
+                            if any(n in seen_nums for n in nums_to_check):
+                                continue
+
+                            seen_nums.update(nums_to_check)
+                            section_start = m.start()
+                            if j + 1 < len(matches):
+                                section_end = matches[j + 1].start()
+                            else:
+                                section_end = len(section_text)
+
+                            subsection = section_text[section_start:section_end].strip()
+                            if len(subsection) > 20:
+                                sections.append(subsection)
 
         return sections
 
@@ -545,13 +488,29 @@ class EntityExtractor:
         """Extract a single event from a train section."""
         ev = ExtractedEvent()
 
-        # Extract a title for this section (first line or sentence describing the event)
-        # Look for patterns like "Train No. XXXX ... Cancelled on DATE" or "Regulation of Train..."
-        title_match = re.match(r'([^.\n]+(?:\.\s|$))', section.strip())
-        if title_match:
-            ev.title = title_match.group(1).strip().rstrip('.').strip()
-        else:
-            ev.title = section[:100].strip()
+        # Extract a title for this section
+        # Content often has: "II.\nRegulation of Train Service\nDetailed text..."
+        lines = section.strip().split('\n')
+
+        # Join first 1-2 lines for title
+        title_lines = []
+        for ln in lines[:2]:
+            clean_ln = ln.strip()
+            if clean_ln:
+                title_lines.append(clean_ln)
+
+        # Remove section markers (I., II., etc.) from the beginning
+        combined = ' '.join(title_lines)
+        combined = re.sub(r'^[IVX]+\.?\s*', '', combined)
+
+        # If still just section marker, take more content
+        if combined in ('I.', 'II.', 'III.', 'IV.', 'V.'):
+            if len(lines) > 1:
+                combined = lines[1].strip()
+            elif len(lines) > 0:
+                combined = lines[0].strip()
+
+        ev.title = combined[:120].strip()
 
         # Extract train numbers from this section only
         ev.train_numbers = parse_train_numbers(section)
