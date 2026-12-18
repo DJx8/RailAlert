@@ -402,16 +402,22 @@ class EntityExtractor:
     def _split_by_train_sections(self, text: str) -> list[str]:
         """Split announcement text into per-train sections.
 
-        Splits by numbered sections (I., II., III.) first, then identifies
-        train patterns within each section. Each train gets one section.
+        Splits by major sections (I., II., III.) that start at beginning of line
+        or after whitespace/newlines, then identifies train patterns within.
+        Each train gets one section.
         """
         sections = []
 
-        # Split by section markers: I., II., III., IV., V.
-        section_marker_re = re.compile(r'\b([IVX]+\.)\s+', re.I)
+        # Split by section markers that start a new paragraph:
+        # - At start of text (^)
+        # - After newline (\n) or space followed by section marker
+        # NOT after just "/" (which would be the title format like "2026/II.")
+        section_marker_re = re.compile(r'(?:^|[\n])\s*([IVX]+\.)\s+', re.I)
         section_positions = [0]
         for m in section_marker_re.finditer(text):
-            section_positions.append(m.start())
+            # Avoid duplicate positions
+            if m.start() not in section_positions:
+                section_positions.append(m.start())
 
         # Process each section
         for i in range(len(section_positions)):
@@ -422,39 +428,51 @@ class EntityExtractor:
             if len(section_text) < 30:
                 continue
 
-            # Find all train mentions (both pairs and singles)
+            # Find train patterns in this section
             train_pattern = r'Train\s+No\.?\s*(\d{4,5}(?:[/-]\d{4,5})?)'
             matches = list(re.finditer(train_pattern, section_text, re.I))
 
             if not matches:
-                # No train pattern, keep section as-is
+                # No train pattern in this section, keep as-is
                 sections.append(section_text)
                 continue
 
-            # Group consecutive train mentions into logical units
-            # A train pair (XX/YY) should be one unit, not two
-            processed_nums = set()
-            for j, m in enumerate(matches):
+            # Get unique train numbers in this section
+            train_nums = set()
+            for m in matches:
                 trn_nums = m.group(1)
-                if trn_nums in processed_nums:
-                    continue  # Already processed
-
-                # Find the extent of this train's description
-                section_start = m.start()
-                if j + 1 < len(matches):
-                    section_end = matches[j + 1].start()
-                else:
-                    section_end = len(section_text)
-
-                # If this is a pair (has /), mark both as processed
                 if '/' in trn_nums:
-                    processed_nums.update(trn_nums.split('/'))
+                    train_nums.update(trn_nums.split('/'))
                 else:
-                    processed_nums.add(trn_nums)
+                    train_nums.add(trn_nums)
 
-                subsection = section_text[section_start:section_end].strip()
-                if len(subsection) > 20:
-                    sections.append(subsection)
+            # If only one unique train, take the whole section
+            if len(train_nums) == 1:
+                sections.append(section_text)
+            else:
+                # Multiple trains in one section - split by train mentions
+                seen_nums = set()
+                for j, m in enumerate(matches):
+                    trn_nums = m.group(1)
+                    nums_to_check = trn_nums.split('/') if '/' in trn_nums else [trn_nums]
+
+                    # Skip if we've already processed all these train numbers
+                    if any(n in seen_nums for n in nums_to_check):
+                        continue
+
+                    # Mark as seen
+                    seen_nums.update(nums_to_check)
+
+                    # Find extent
+                    section_start = m.start()
+                    if j + 1 < len(matches):
+                        section_end = matches[j + 1].start()
+                    else:
+                        section_end = len(section_text)
+
+                    subsection = section_text[section_start:section_end].strip()
+                    if len(subsection) > 20:
+                        sections.append(subsection)
 
         return sections
 
