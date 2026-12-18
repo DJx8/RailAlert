@@ -169,10 +169,9 @@ def parse_train_numbers(text: str) -> list[str]:
 EVENT_RULES_ORDERED: list[tuple[str, str]] = [
     # Special trains take priority - "special train" or "train on demand"
     ("special", r"special train|special\s*train|train on demand|special\s*vande\s*bharat"),
-    # Cancellations - general cancellation (no train context required)
-    ("cancellation", r"\bcancellation\b|will (?:remain )?cancelled|is cancelled"),
-    # Partial cancellations - train-specific cancellation patterns
-    ("partial_cancellation", r"cancelled.*train|train.*cancelled|train.*cancell(?:ed|ing|ation)|cancell(?:ed|ing|ation).*train|short[-\s]?terminat(?:e|ion)"),
+    # Cancellations - explicit cancellation mentions
+    ("partial_cancellation", r"partial[cie]?l? cancellation|cancelled.*section|cancelled.*part|short[-\s]?terminat(?:e|ion)|cancelling.*station"),
+    ("cancellation", r"\bcancellation\b|train.*cancel(?:led|ling|lation)|stands? cancelled|will (?:remain )?cancelled|is cancelled"),
     # Diversion must involve trains
     ("diversion", r"train.*divert(?:ed|ing)|divert(?:ed|ing).*train|alternative route.*train"),
     # Rescheduling/timings for trains
