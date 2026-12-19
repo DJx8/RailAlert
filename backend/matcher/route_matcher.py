@@ -145,16 +145,16 @@ class RouteMatcher:
         origin_expanded: set,
         dest_expanded: set,
     ) -> tuple[Optional[str], str, str, str]:
-        """Return (impact, reason, matched_station, matched_code) or entirely None."""
+        """Return (impact, reason, matched_station, matched_code) or entirely None.
+
+        Matching logic:
+        - ONLY match if the train's operational route (origin→dest) actually covers the user's journey
+        - Train must run from (expanded) user origin to (expanded) user destination
+        - Don't match just because train touches one endpoint or passes through intermediate stations
+        """
         ev_origin = getattr(ev, "origin_code", None)
         ev_dest = getattr(ev, "destination_code", None)
         etype = getattr(ev, "event_type", "other")
-
-        route_codes = {c for c in [ev_origin, ev_dest] if c}
-        route_near_origin = bool(route_codes & origin_expanded)
-        route_near_dest = bool(route_codes & dest_expanded)
-        stops_near_origin = bool(stops & origin_expanded)
-        stops_near_dest = bool(stops & dest_expanded)
 
         # Date check: if the user gave a journey date and the announcement
         # lists specific dates that don't include it, downgrade confidence.
@@ -166,60 +166,44 @@ class RouteMatcher:
             if jd not in {d.date() for d in ev_dates}:
                 date_mismatch = True
 
-        # 1) Direct route match: train runs between (expanded) origin and dest.
+        # Check if train's route covers the user's journey
+        # User journey: origin_expanded → dest_expanded
+        # Train route: ev_origin → ev_dest
+        # Match if train runs from user origin area to user dest area (either direction)
+        train_covers_journey = False
         if ev_origin and ev_dest:
-            direct = (
+            train_covers_journey = (
                 (ev_origin in origin_expanded and ev_dest in dest_expanded)
                 or (ev_origin in dest_expanded and ev_dest in origin_expanded)
             )
-            if direct:
-                if etype in ("cancellation", "partial_cancellation"):
-                    impact = IMPACT_AFFECTED
-                    reason = "Journey affected — Cancellation" + (" (different date)" if date_mismatch else "")
-                elif etype == "diversion":
-                    impact = IMPACT_AFFECTED
-                    reason = "Journey affected — Diversion, check if your stations are skipped"
-                elif etype in ("rescheduling", "regulation", "timings"):
-                    impact = IMPACT_AFFECTED
-                    reason = "Journey affected — Timing change"
-                elif etype in ("special", "new_train"):
-                    impact = IMPACT_INFO
-                    reason = "Potentially useful additional service on your route"
-                elif etype == "stoppage":
-                    impact = IMPACT_POTENTIAL
-                    reason = "Additional stoppage may help your journey"
-                else:
-                    impact = IMPACT_UNCERTAIN
-                    reason = "Train on your route has an announcement — verify details"
-                return impact, reason, dest_st.name, dest_st.code
 
-        # 2) Endpoint-only touch: train touches one end but not the other.
-        if stops_near_origin or stops_near_dest:
-            if etype in ("cancellation", "partial_cancellation") and route_codes:
-                # A cancelled train touching your endpoint could be your train
-                # only if the other endpoint is also on its route (handled
-                # above). Endpoint-only cancellations are uncertain.
-                impact = IMPACT_UNCERTAIN
-                reason = "Impact unclear — Manual verification required (cancellation touches one endpoint)"
+        if train_covers_journey:
+            # Train runs the exact route the user cares about
+            if etype in ("cancellation", "partial_cancellation"):
+                impact = IMPACT_AFFECTED
+                reason = "Journey affected — Cancellation" + (" (different date)" if date_mismatch else "")
+            elif etype == "diversion":
+                impact = IMPACT_AFFECTED
+                reason = "Journey affected — Diversion, check if your stations are skipped"
+            elif etype in ("rescheduling", "regulation", "timings"):
+                impact = IMPACT_AFFECTED
+                reason = "Journey affected — Timing change"
             elif etype in ("special", "new_train"):
-                # A new special train to/from your endpoint, elsewhere unknown:
-                # potentially useful, but not proven to serve your journey.
-                impact = IMPACT_POTENTIAL
-                reason = "Potentially useful — new service touching your route endpoint"
+                impact = IMPACT_INFO
+                reason = "Potentially useful additional service on your route"
             elif etype == "stoppage":
                 impact = IMPACT_POTENTIAL
-                reason = "Potentially useful — new stoppage at your station"
-            elif etype in ("diversion", "rescheduling", "timings", "regulation", "extension", "change_of_terminal"):
-                impact = IMPACT_UNCERTAIN
-                reason = "Impact unclear — Manual verification required"
+                reason = "Additional stoppage may help your journey"
             else:
                 impact = IMPACT_UNCERTAIN
-                reason = "Impact unclear — Manual verification required"
-
-            if stops_near_origin:
-                return impact, reason, origin_st.name, origin_st.code
+                reason = "Train on your route has an announcement — verify details"
             return impact, reason, dest_st.name, dest_st.code
 
+        # NO MATCH: Train doesn't run the user's journey
+        # Don't match on:
+        # - Train touches one endpoint but goes elsewhere (e.g., MYS→SLT for MYS→RU journey)
+        # - Train passes through intermediate stations
+        # - Train shares a station name with user's endpoint but different route
         return None
 
     def matches(self, route: SavedRoute, announcement: AnnouncementContent, extracted=None) -> Optional[MatchResult]:

@@ -169,9 +169,20 @@ def parse_operational_dates(text: str) -> list[datetime]:
     - "Cancelled on DD Mon YYYY"
     - "scheduled to depart ... on DD Mon YYYY"
     - "effective from DD Mon YYYY"
+
+    Also filters out historical dates (before current year - 1) and future dates
+    beyond a reasonable horizon (current year + 2).
+
+    Handles "Month Day, Day" patterns (e.g., "Dec. 18, 25" -> Dec 18 and Dec 25 of same year).
     """
     dates = []
     seen = set()
+
+    # Determine reasonable date bounds
+    from datetime import datetime as dt
+    current_year = dt.now().year
+    min_year = current_year - 1
+    max_year = current_year + 2
 
     # Find all dates with context
     # First, mark reference date positions
@@ -186,11 +197,48 @@ def parse_operational_dates(text: str) -> list[datetime]:
         for date_m in DATE_MONTH_RE.finditer(m.group()):
             reference_positions.add((match_start + date_m.start(), match_start + date_m.end()))
 
+    # Handle "Month Day, Day" pattern (e.g., "Dec. 18, 25" -> Dec 18 and Dec 25)
+    # This regex finds "Month Day, Day" where the second number is 1-31 (not a year)
+    month_day_day_re = re.compile(
+        r'\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+(\d{1,2})\s*,\s*(\d{1,2})(?=\s*(?:,|and|$))',
+        re.I
+    )
+    # Track positions of these expanded dates to avoid duplicates
+    expanded_positions = set()
+    for m in month_day_day_re.finditer(text):
+        mo = MONTHS.get(m.group(1).lower()[:3])
+        d1 = int(m.group(2))
+        d2 = int(m.group(3))
+        if mo is None:
+            continue
+        # Both days should be in current year or next year (use current year as default)
+        # Use min_year logic
+        for d in [d1, d2]:
+            y = current_year
+            # If month already passed, use next year
+            if mo < dt.now().month:
+                y = current_year + 1
+            if y < min_year or y > max_year:
+                continue
+            key = f"{d}-{mo}-{y}"
+            if key in seen:
+                continue
+            seen.add(key)
+            try:
+                dates.append(datetime(y, mo, d))
+            except ValueError:
+                pass
+        # Mark the match position as "handled" to avoid re-matching
+        expanded_positions.add((m.start(), m.end()))
+
     # Extract dates, skipping reference dates
     for m in DATE_RE.finditer(text):
         d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
         if y < 100:
             y += 2000
+        # Filter out historical/future dates beyond reasonable bounds
+        if y < min_year or y > max_year:
+            continue
         if not (1 <= mo <= 12 and 1 <= d <= 31):
             continue
         if mo == 2 and d > 29:
@@ -201,6 +249,9 @@ def parse_operational_dates(text: str) -> list[datetime]:
         # Check if this date is in a reference context
         pos = (m.start(), m.end())
         if any(r[0] <= pos[0] and pos[1] <= r[1] for r in reference_positions):
+            continue
+        # Check if this is part of an expanded "Month Day, Day" pattern
+        if any(r[0] <= pos[0] and pos[1] <= r[1] for r in expanded_positions):
             continue
         seen.add(key)
         try:
@@ -220,6 +271,9 @@ def parse_operational_dates(text: str) -> list[datetime]:
             y = int(m.group(6))
         if y < 100:
             y += 2000
+        # Filter out historical/future dates beyond reasonable bounds
+        if y < min_year or y > max_year:
+            continue
         if mo is None or not (1 <= d <= 31):
             continue
         key = f"{d}-{mo}-{y}"
@@ -227,6 +281,9 @@ def parse_operational_dates(text: str) -> list[datetime]:
             continue
         pos = (m.start(), m.end())
         if any(r[0] <= pos[0] and pos[1] <= r[1] for r in reference_positions):
+            continue
+        # Check if this is part of an expanded "Month Day, Day" pattern
+        if any(r[0] <= pos[0] and pos[1] <= r[1] for r in expanded_positions):
             continue
         seen.add(key)
         try:
@@ -395,6 +452,13 @@ def _station_name_span(text: str) -> list[str]:
             seen_spans.add(s)
             spans.append(s)
 
+    # First, remove withdrawn/cancelled diversion text to avoid extracting those stations
+    # "Consequently, the earlier diversion notification ... stands withdrawn"
+    # "diversion ... stands withdrawn"
+    text = re.sub(r'(?:consequently|earlier).*?diversion.*?stands\s+withdrawn', '', text, flags=re.I)
+    text = re.sub(r'diversion.*?stands\s+withdrawn', '', text, flags=re.I)
+    text = re.sub(r'notification.*?vide.*?dated.*?diverting.*?stands\s+withdrawn', '', text, flags=re.I)
+
     # Strategy 1: "between X and Y" / "from X to Y" patterns (existing)
     for m in BETWEEN_RE.finditer(text):
         add_span(m.group(1).strip())
@@ -530,7 +594,8 @@ class EntityExtractor:
         """Split announcement text into per-train sections.
 
         Splits by major sections (I., II., III.) that appear at start of lines,
-        after the title line. Each train gets one section.
+        after the title line. Also splits by numbered lists (1., 2., 3.) within sections.
+        Each train gets one section.
         """
         sections = []
 
@@ -556,57 +621,77 @@ class EntityExtractor:
 
         # If no section markers, process the whole body
         if not section_positions:
-            sections.append(body_text)
+            section_texts = [body_text]
         else:
             # Process each section starting from each marker
+            section_texts = []
             all_positions = [0] + section_positions
             for i, pos in enumerate(all_positions):
                 start = pos
                 end = all_positions[i + 1] if i + 1 < len(all_positions) else len(body_text)
                 section_text = body_text[start:end].strip()
+                if len(section_text) >= 30:
+                    section_texts.append(section_text)
 
-                if len(section_text) < 30:
-                    continue
+        # Now further split each section by numbered lists (1., 2., 3.) if multiple trains
+        for section_text in section_texts:
+            # Find train patterns in this section
+            train_pattern = r'Train\s+No\.?\s*(\d{4,5}(?:[/-]\d{4,5})?)'
+            matches = list(re.finditer(train_pattern, section_text, re.I))
 
-                # Find train patterns in this section
-                train_pattern = r'Train\s+No\.?\s*(\d{4,5}(?:[/-]\d{4,5})?)'
-                matches = list(re.finditer(train_pattern, section_text, re.I))
+            if not matches:
+                sections.append(section_text)
+                continue
 
-                if not matches:
-                    sections.append(section_text)
+            # Get unique train numbers in this section
+            train_nums = set()
+            for m in matches:
+                trn_nums = m.group(1)
+                if '/' in trn_nums:
+                    train_nums.update(trn_nums.split('/'))
                 else:
-                    # Get unique train numbers in this section
-                    train_nums = set()
-                    for m in matches:
+                    train_nums.add(trn_nums)
+
+            # If only one unique train, take the whole section
+            if len(train_nums) == 1:
+                sections.append(section_text)
+            else:
+                # Multiple trains in one section - split by train mentions
+                # Also check for numbered list patterns (1., 2., 3., etc.)
+                numbered_re = re.compile(r'^\d+\.\s', re.MULTILINE)
+                numbered_positions = [m.start() for m in numbered_re.finditer(section_text)]
+
+                if numbered_positions:
+                    # Split by numbered items
+                    all_num_pos = [0] + numbered_positions
+                    for i, pos in enumerate(all_num_pos):
+                        start = pos
+                        end = all_num_pos[i + 1] if i + 1 < len(all_num_pos) else len(section_text)
+                        subsection = section_text[start:end].strip()
+                        # Check if this subsection has a train number
+                        sub_matches = list(re.finditer(train_pattern, subsection, re.I))
+                        if sub_matches:
+                            sections.append(subsection)
+                else:
+                    # Fallback: split by train mentions
+                    seen_nums = set()
+                    for j, m in enumerate(matches):
                         trn_nums = m.group(1)
-                        if '/' in trn_nums:
-                            train_nums.update(trn_nums.split('/'))
+                        nums_to_check = trn_nums.split('/') if '/' in trn_nums else [trn_nums]
+
+                        if any(n in seen_nums for n in nums_to_check):
+                            continue
+
+                        seen_nums.update(nums_to_check)
+                        section_start = m.start()
+                        if j + 1 < len(matches):
+                            section_end = matches[j + 1].start()
                         else:
-                            train_nums.add(trn_nums)
+                            section_end = len(section_text)
 
-                    # If only one unique train, take the whole section
-                    if len(train_nums) == 1:
-                        sections.append(section_text)
-                    else:
-                        # Multiple trains in one section - split by train mentions
-                        seen_nums = set()
-                        for j, m in enumerate(matches):
-                            trn_nums = m.group(1)
-                            nums_to_check = trn_nums.split('/') if '/' in trn_nums else [trn_nums]
-
-                            if any(n in seen_nums for n in nums_to_check):
-                                continue
-
-                            seen_nums.update(nums_to_check)
-                            section_start = m.start()
-                            if j + 1 < len(matches):
-                                section_end = matches[j + 1].start()
-                            else:
-                                section_end = len(section_text)
-
-                            subsection = section_text[section_start:section_end].strip()
-                            if len(subsection) > 20:
-                                sections.append(subsection)
+                        subsection = section_text[section_start:section_end].strip()
+                        if len(subsection) > 20:
+                            sections.append(subsection)
 
         return sections
 
@@ -653,11 +738,22 @@ class EntityExtractor:
             candidates.append(m.group(1))
 
         # Validate stations - ONLY accept codes that exist in the station database
+        # Prefer name-based resolution to handle aliases like "KSR Bengaluru" -> SBC
         for cand in candidates:
-            if self.stations.is_known(cand):
-                st = self.stations.get(cand)
-                if st and st.code not in ev.stations:
-                    ev.stations.append(st.code)
+            # First try to resolve as a station name (handles aliases)
+            st = self.stations.resolve(cand)
+            if st and self.stations.is_known(st.code):
+                # Check if the candidate is an exact code match to a different station
+                # (e.g., "KSR" matches KASTURI in DB but alias says it's SBC)
+                # Prefer the resolved alias when it differs from direct code match
+                resolved_code = st.code
+                direct_code = cand.upper() if self.stations.is_known(cand.upper()) else None
+
+                # Use resolved code if it differs from direct match (handles aliases)
+                final_code = resolved_code if direct_code != resolved_code else direct_code
+
+                if final_code and final_code not in ev.stations:
+                    ev.stations.append(final_code)
                     if st.name not in ev.station_names:
                         ev.station_names.append(st.name)
 

@@ -47,6 +47,10 @@ STATION_ALIASES = {
     "shalimar": "SLT",
     "palayam": "PAM",
     "kota": "KOTA",
+    "ksr bengaluru": "SBC",
+    "ksr": "SBC",
+    "k.s.r. bengaluru": "SBC",
+    "sir m visvesvaraya terminal": "SBC",
 }
 
 
@@ -144,14 +148,21 @@ class StationDirectory:
         if not q:
             return None
         up = q.upper()
-        if up in self._stations:
-            return self._stations[up]
         low = q.lower()
+
+        # Check aliases FIRST (e.g., "ksr" -> SBC, "ksr bengaluru" -> SBC)
+        # This handles renamed/re-aliased stations before direct code matches
         if low in STATION_ALIASES:
             code = STATION_ALIASES[low]
             if code in self._stations:
                 return self._stations[code]
             return Station(code=code, name=code)
+
+        # Then check direct code match
+        if up in self._stations:
+            return self._stations[up]
+
+        # Then try name-based resolution
         n = _norm(q)
         exact = self._by_norm.get(n, [])
         if exact:
