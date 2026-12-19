@@ -21,6 +21,7 @@ from backend.extractors.entity_extractor import EntityExtractor
 from backend.matcher.route_matcher import RouteMatcher, MatchResult, SavedRoute
 from backend.models import Announcement, RailwayEvent, Station
 from backend.reference.stations import StationDirectory
+from backend.services.timetable import get_timetable_service, TimetableService
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "railalert.db"
 
@@ -68,6 +69,51 @@ def ensure_tables():
     conn.close()
 
 
+def enrich_with_timetable(matches: list[MatchResult], journey_date: Optional[datetime], timetable_service: TimetableService) -> list[MatchResult]:
+    """Enrich match results with timetable information.
+
+    For each match with a train number, retrieves scheduled times and
+    applies any announcement changes (regulation delays, rescheduling, etc.).
+    """
+    for m in matches:
+        # Use first train number for timetable lookup
+        train_numbers = getattr(m, "train_numbers", []) or []
+        if not train_numbers:
+            continue
+
+        train_number = train_numbers[0]
+        origin_code = getattr(m, "origin_code", None)
+        destination_code = getattr(m, "destination_code", None)
+
+        if not origin_code or not destination_code:
+            continue
+
+        # Prepare announcement changes dict
+        announcement_changes = {
+            "regulation_duration_minutes": getattr(m, "regulation_duration_minutes", None),
+            "regulation_details": getattr(m, "regulation_details", None),
+            "regulation_reason": getattr(m, "regulation_reason", None),
+        }
+
+        # Apply timetable data
+        timetable_result = timetable_service.apply_announcement_changes(
+            train_number=train_number,
+            journey_date=journey_date or datetime.now(),
+            announcement_changes=announcement_changes,
+        )
+
+        # Attach timetable fields to match result
+        m.scheduled_departure = timetable_result.get("scheduled_departure")
+        m.scheduled_arrival = timetable_result.get("scheduled_arrival")
+        m.revised_departure = timetable_result.get("revised_departure")
+        m.revised_arrival = timetable_result.get("revised_arrival")
+        m.delay_minutes = timetable_result.get("delay_minutes")
+        m.timetable_source = timetable_result.get("timetable_source")
+        m.timetable_retrieved_at = timetable_result.get("timetable_retrieved_at")
+
+    return matches
+
+
 def collect_all(
     origin: str,
     dest: str,
@@ -99,6 +145,11 @@ def collect_all(
     # 3. Match against the saved route using extracted events
     matcher = RouteMatcher(stations_dir)
     matches = matcher.scan(all_ads, origin, dest, journey_date, extracted_by_id=extracted_by_id)
+
+    # 4. Enrich with timetable data
+    timetable_service = get_timetable_service(stations_dir)
+    matches = enrich_with_timetable(matches, journey_date, timetable_service)
+
     return matches
 
 

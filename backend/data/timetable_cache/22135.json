@@ -1,0 +1,61 @@
+{
+  "train_number": "22135",
+  "train_name": "Mysuru - Renigunta Express",
+  "origin_code": "MYS",
+  "destination_code": "RU",
+  "origin_name": "Mysuru Junction",
+  "destination_name": "Renigunta Junction",
+  "schedule": [
+    {
+      "station_code": "MYS",
+      "station_name": "Mysuru Junction",
+      "dep_time": "06:15",
+      "arr_time": null,
+      "day_offset": 0,
+      "distance_km": 0
+    },
+    {
+      "station_code": "SBC",
+      "station_name": "KSR Bengaluru",
+      "dep_time": "08:20",
+      "arr_time": "08:15",
+      "day_offset": 0,
+      "distance_km": 138
+    },
+    {
+      "station_code": "SA",
+      "station_name": "Salem Junction",
+      "dep_time": "11:30",
+      "arr_time": "11:25",
+      "day_offset": 0,
+      "distance_km": 333
+    },
+    {
+      "station_code": "JTJ",
+      "station_name": "Jolarpettai Junction",
+      "dep_time": "13:25",
+      "arr_time": "13:20",
+      "day_offset": 0,
+      "distance_km": 461
+    },
+    {
+      "station_code": "KPD",
+      "station_name": "Katpadi Junction",
+      "dep_time": "14:45",
+      "arr_time": "14:40",
+      "day_offset": 0,
+      "distance_km": 536
+    },
+    {
+      "station_code": "RU",
+      "station_name": "Renigunta Junction",
+      "dep_time": null,
+      "arr_time": "16:15",
+      "day_offset": 0,
+      "distance_km": 626
+    }
+  ],
+  "source": "builtin_reference",
+  "retrieved_at": "2026-12-19T18:54:51.030670",
+  "is_verified": true
+}

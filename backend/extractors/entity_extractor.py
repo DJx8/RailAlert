@@ -24,19 +24,21 @@ TRAIN_SECTION_RE = re.compile(
 )
 
 # "between X and Y" / "from X to Y" / "X - Y" route hints.
+# More precise patterns that stop at proper delimiters
 BETWEEN_RE = re.compile(
-    r"\bbetween\s+(.{3,60}?)\s+(?:and|&\s*)\s*(.{3,60})",
+    r"\bbetween\s+([A-Za-z][A-Za-z\s\-']+?)\s+(?:and|&\s*)\s*([A-Za-z][A-Za-z\s\-']+?)(?:\s|,|\.|$)",
     re.I,
 )
-FROM_TO_RE = re.compile(r"\bfrom\s+(.{3,40}?)\s+to\s+(.{3,40})", re.I)
+FROM_TO_RE = re.compile(r"\bfrom\s+([A-Za-z][A-Za-z\s\-']+?)\s+to\s+([A-Za-z][A-Za-z\s\-']+?)(?:\s|,|\.|$)", re.I)
 
 # Dates like 27.12.2026, 27-12-2026, 27/12/2026, 27 Dec 2026, December 18, 2026.
 DATE_RE = re.compile(
     r"\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b"
 )
 # Month first formats: December 18, 2026 / 18 December 2026
+# Also handles ordinal suffixes: 15th December 2026, 15 th December 2026
 DATE_MONTH_RE = re.compile(
-    r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+(\d{1,2}),?\s+(\d{2,4})\b|\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+(\d{2,4})\b",
+    r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+(\d{1,2})(?:\s*(?:st|nd|rd|th))?,?\s+(\d{2,4})\b|\b(\d{1,2})(?:\s*(?:st|nd|rd|th))?\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?,?\s+(\d{2,4})\b",
     re.I,
 )
 MONTHS = {
@@ -92,7 +94,8 @@ class ExtractedEvent:
     train_numbers: list[str] = field(default_factory=list)
     stations: list[str] = field(default_factory=list)   # station codes
     station_names: list[str] = field(default_factory=list)
-    dates: list[datetime] = field(default_factory=list)
+    dates: list[datetime] = field(default_factory=list)  # Operational dates (for backward compat)
+    dates_with_context: list[dict] = field(default_factory=list)  # [{date, context, evidence}]
     event_type: str = "other"
     route_text: str = ""
     title: str = ""  # Section-specific title for this event
@@ -294,6 +297,103 @@ def parse_operational_dates(text: str) -> list[datetime]:
     return sorted(set(dates))
 
 
+def parse_operational_dates_with_context(text: str) -> list[dict]:
+    """Extract operational dates with their context type.
+
+    Returns list of dicts: {date: datetime, context: str, evidence: str}
+    Context types: cancellation_date, regulation_date, diversion_date,
+    rescheduling_date, effective_date, special_operating_date, other_operational_date
+
+    This helps distinguish between different types of operational dates
+    when one announcement covers multiple trains/events on different dates.
+    """
+    results = []
+
+    # Common date pattern that handles ordinal suffixes (15th, 15 th, etc.)
+    COMMON_DATE_PATTERN = r"(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{1,2}\s*(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?,?\s+\d{2,4})"
+
+    # Patterns to identify the context of dates
+    CONTEXT_PATTERNS = [
+        # Cancellation dates - more specific to avoid "cancellation" in other contexts (e.g., "flight cancellations")
+        # Must have "train" before "cancel" or "cancel" before "train" within reasonable distance
+        (rf"\btrain.{0,50}?cancel(?:led|lation).*?{COMMON_DATE_PATTERN}", "cancellation_date"),
+        (rf"cancel(?:led|lation).{0,50}?\btrain.*?{COMMON_DATE_PATTERN}", "cancellation_date"),
+        (rf"\bcancel(?:led|lation)\s+of\s+train.*?{COMMON_DATE_PATTERN}", "cancellation_date"),
+        (rf"on\s+{COMMON_DATE_PATTERN}\s*(?:will be|is|stands?)?\s*cancel(?:led|lation)", "cancellation_date"),
+        # Explicit "train cancelled on DATE" or "train stands cancelled on DATE"
+        (rf"train.*?(?:cancelled|stands?\s+cancelled).*?{COMMON_DATE_PATTERN}", "cancellation_date"),
+
+        # Regulation dates
+        (rf"regulat(?:e|ed|ion).*?{COMMON_DATE_PATTERN}", "regulation_date"),
+        (rf"{COMMON_DATE_PATTERN}.*?regulat", "regulation_date"),
+
+        # Diversion dates
+        (rf"divert(?:ed|ing).*?{COMMON_DATE_PATTERN}", "diversion_date"),
+        (rf"{COMMON_DATE_PATTERN}.*?divert", "diversion_date"),
+
+        # Rescheduling dates
+        (rf"reschedul(?:e|ed|ing).*?{COMMON_DATE_PATTERN}", "rescheduling_date"),
+        (rf"{COMMON_DATE_PATTERN}.*?reschedul", "rescheduling_date"),
+
+        # Effective dates
+        (rf"effective\s+(?:from|on)\s+{COMMON_DATE_PATTERN}", "effective_date"),
+        (rf"w\.e\.f\.?\s*{COMMON_DATE_PATTERN}", "effective_date"),
+
+        # Special train operating dates
+        (rf"special\s+train.*?{COMMON_DATE_PATTERN}", "special_operating_date"),
+        (rf"{COMMON_DATE_PATTERN}.*?special\s+train", "special_operating_date"),
+        # More flexible: "Vande Bharat Special" or "Special" near train
+        (rf"(?:vande\s+bharat|special).*?train.*?{COMMON_DATE_PATTERN}", "special_operating_date"),
+        (rf"train.*?(?:vande\s+bharat|special).*?{COMMON_DATE_PATTERN}", "special_operating_date"),
+        # More specific: "will leave/depart/run on DATE" for special trains
+        (rf"will\s+(?:leave|depart|run)\s+{COMMON_DATE_PATTERN}", "special_operating_date"),
+        (rf"(?:leave|depart|run)\s+{COMMON_DATE_PATTERN}.*?(?:special|vande bharat|on demand)", "special_operating_date"),
+
+        # Scheduled departure/arrival dates
+        (rf"scheduled\s+to\s+(?:depart|arrive).*?{COMMON_DATE_PATTERN}", "scheduled_date"),
+        (rf"on\s+{COMMON_DATE_PATTERN}.*?depart", "scheduled_date"),
+
+        # Extension/continuation dates
+        (rf"extend(?:ed|ing).*?{COMMON_DATE_PATTERN}", "extension_date"),
+    ]
+
+    # Compile all patterns with DOTALL to match across newlines
+    compiled_patterns = [(re.compile(pat, re.I | re.DOTALL), ctx) for pat, ctx in CONTEXT_PATTERNS]
+
+    # Find all dates with their context
+    seen_keys = set()
+    for pattern, ctx in compiled_patterns:
+        for m in pattern.finditer(text):
+            # Extract the date from the match
+            date_str = m.group(1) if m.lastindex >= 1 else m.group(0)
+            # Parse the date
+            parsed_dates = parse_operational_dates(date_str)
+            for d in parsed_dates:
+                key = d.isoformat()
+                if key in seen_keys:
+                    continue
+                seen_keys.add(key)
+                results.append({
+                    "date": d,
+                    "context": ctx,
+                    "evidence": text[max(0, m.start()-50):m.end()+50].strip()
+                })
+
+    # Also include dates found by parse_operational_dates without specific context
+    all_op_dates = parse_operational_dates(text)
+    for d in all_op_dates:
+        key = d.isoformat()
+        if key not in seen_keys:
+            seen_keys.add(key)
+            results.append({
+                "date": d,
+                "context": "other_operational_date",
+                "evidence": ""
+            })
+
+    return results
+
+
 def parse_train_numbers(text: str) -> list[str]:
     """Extract train numbers; a '20657/20658' pair yields both parts."""
     out: list[str] = []
@@ -430,13 +530,14 @@ def parse_times(text: str) -> list[str]:
 
 
 # Route patterns: "Train No XXXX Station A -> Station B", "between X and Y", "from X to Y"
-# Capture station names with multiple words, stopping at common delimiters
+# Primary method: use BETWEEN_RE and FROM_TO_RE patterns which are more reliable
+# Secondary: simplified ROUTE_ARROW_RE for "Train No XXXX StationA -> StationB" format
 ROUTE_ARROW_RE = re.compile(
-    r"Train\s+No\.?\s*\d+(?:[/-]\d+)?\s+(.+?)\s*(?:–|-|→|->)\s*(.+?)(?:\s+[^,;]*(?:Cancel|cancel|Schedule|schedule|Express|Special|Will|will|One|Weekly|Daily|Journeys?)|$)",
+    r"Train\s+No\.?\s*\d+(?:[/-]\d+)?\s+([A-Za-z][A-Za-z\s\-']+?)\s*(?:–|-|→|->)\s*([A-Za-z][A-Za-z\s\-']+?)(?:\s+(?:Express|Special|Superfast|Passenger|Mail|Weekly|Daily|One|Journeys?|Cancelled|cancelled|Schedule|schedule|Will|will|Specials|special))?",
     re.I
 )
 ROUTE_WAY_RE = re.compile(
-    r"(\d{4,5})\s+(.+?)\s*(?:–|-|→|->)\s*(.+?)(?:\s+[^,;]*(?:Cancel|cancel|Schedule|schedule|Express|Special|Will|will|One|Weekly|Daily|Journeys?)|$)",
+    r"(\d{4,5})\s+([A-Za-z][A-Za-z\s\-']+?)\s*(?:–|-|→|->)\s*([A-Za-z][A-Za-z\s\-']+?)(?:\s+(?:Express|Special|Superfast|Passenger|Mail|Weekly|Daily|One|Journeys?|Cancelled|cancelled|Schedule|schedule|Will|will|Specials|special))?",
     re.I
 )
 
@@ -593,19 +694,14 @@ class EntityExtractor:
     def _split_by_train_sections(self, text: str) -> list[str]:
         """Split announcement text into per-train sections.
 
-        Splits by major sections (I., II., III.) that appear at start of lines,
-        after the title line. Also splits by numbered lists (1., 2., 3.) within sections.
+        Splits by major sections (I., II., III.) that appear at start of lines.
+        Also splits by numbered lists (1., 2., 3.) within sections.
         Each train gets one section.
         """
         sections = []
 
-        # Find the first newline - title ends there
-        first_newline = text.find('\n')
-        if first_newline == -1:
-            first_newline = len(text)
-
-        # Process content AFTER the title line (strip leading whitespace/newlines)
-        body_text = text[first_newline:].lstrip('\n ')
+        # Use the text directly (no title stripping - that was causing issues)
+        body_text = text.strip()
 
         # If body is empty, return empty
         if not body_text:
@@ -658,12 +754,17 @@ class EntityExtractor:
             else:
                 # Multiple trains in one section - split by train mentions
                 # Also check for numbered list patterns (1., 2., 3., etc.)
-                numbered_re = re.compile(r'^\d+\.\s', re.MULTILINE)
-                numbered_positions = [m.start() for m in numbered_re.finditer(section_text)]
+                # Match at start of line OR after whitespace (handles "Title 1. Train...")
+                numbered_re = re.compile(r'(?:^|\s)(\d+\.\s)', re.MULTILINE)
+                numbered_positions = [m.start(1) for m in numbered_re.finditer(section_text)]
 
                 if numbered_positions:
-                    # Split by numbered items
-                    all_num_pos = [0] + numbered_positions
+                    # Split by numbered items - avoid duplicate position 0
+                    unique_positions = [numbered_positions[0]]
+                    for p in numbered_positions[1:]:
+                        if p != unique_positions[-1]:
+                            unique_positions.append(p)
+                    all_num_pos = unique_positions
                     for i, pos in enumerate(all_num_pos):
                         start = pos
                         end = all_num_pos[i + 1] if i + 1 < len(all_num_pos) else len(section_text)
@@ -674,22 +775,30 @@ class EntityExtractor:
                             sections.append(subsection)
                 else:
                     # Fallback: split by train mentions
-                    seen_nums = set()
-                    for j, m in enumerate(matches):
+                    # First, collect all unique train numbers and their first positions
+                    train_positions = {}
+                    for m in matches:
                         trn_nums = m.group(1)
-                        nums_to_check = trn_nums.split('/') if '/' in trn_nums else [trn_nums]
-
-                        if any(n in seen_nums for n in nums_to_check):
-                            continue
-
-                        seen_nums.update(nums_to_check)
-                        section_start = m.start()
-                        if j + 1 < len(matches):
-                            section_end = matches[j + 1].start()
+                        if '/' in trn_nums:
+                            # Train pair - record position for each individual train
+                            for n in trn_nums.split('/'):
+                                if n not in train_positions:
+                                    train_positions[n] = m.start()
                         else:
-                            section_end = len(section_text)
+                            if trn_nums not in train_positions:
+                                train_positions[trn_nums] = m.start()
 
-                        subsection = section_text[section_start:section_end].strip()
+                    # Sort trains by position
+                    sorted_trains = sorted(train_positions.items(), key=lambda x: x[1])
+
+                    # Create sections for each train
+                    for i, (train_num, start_pos) in enumerate(sorted_trains):
+                        if i + 1 < len(sorted_trains):
+                            end_pos = sorted_trains[i + 1][1]
+                        else:
+                            end_pos = len(section_text)
+
+                        subsection = section_text[start_pos:end_pos].strip()
                         if len(subsection) > 20:
                             sections.append(subsection)
 
@@ -758,7 +867,8 @@ class EntityExtractor:
                         ev.station_names.append(st.name)
 
         # Extract dates/times from this section (not full text)
-        ev.dates = parse_operational_dates(section)
+        ev.dates_with_context = parse_operational_dates_with_context(section)
+        ev.dates = [d["date"] for d in ev.dates_with_context]
         ev.times = parse_times(section)
 
         # Detect event type from this section only

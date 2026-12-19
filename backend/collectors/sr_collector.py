@@ -187,6 +187,12 @@ class SRCollector:
                 full_content = self.fetch_full_content(ann.source_url)
                 if full_content:
                     ann.content_text = full_content
+            else:
+                # For view page URLs, also try to fetch full content from the view page
+                # The view page may have .about_content with the full announcement
+                full_content = self.fetch_full_content(ann.source_url)
+                if full_content:
+                    ann.content_text = full_content
         return announcements
 
 

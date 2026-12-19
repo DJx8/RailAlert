@@ -1,0 +1,37 @@
+{
+  "train_number": "06005",
+  "train_name": "MGR Chennai Central - SMVT Bengaluru Vande Bharat Express",
+  "origin_code": "MAS",
+  "destination_code": "SMVB",
+  "origin_name": "MGR Chennai Central",
+  "destination_name": "SMVT Bengaluru",
+  "schedule": [
+    {
+      "station_code": "MAS",
+      "station_name": "MGR Chennai Central",
+      "dep_time": "05:20",
+      "arr_time": null,
+      "day_offset": 0,
+      "distance_km": 0
+    },
+    {
+      "station_code": "KPD",
+      "station_name": "Katpadi Junction",
+      "dep_time": "07:00",
+      "arr_time": "06:58",
+      "day_offset": 0,
+      "distance_km": 130
+    },
+    {
+      "station_code": "SMVB",
+      "station_name": "SMVT Bengaluru",
+      "dep_time": null,
+      "arr_time": "08:50",
+      "day_offset": 0,
+      "distance_km": 360
+    }
+  ],
+  "source": "builtin_reference",
+  "retrieved_at": "2026-12-19T18:54:51.031672",
+  "is_verified": true
+}

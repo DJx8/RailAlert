@@ -50,13 +50,13 @@ def _filter_operational_dates(dates: list) -> list:
     return filtered
 
 @app.get("/scan")
-async def scan(origin: str, dest: str, radius: float = 25.0, journey_date: Optional[str] = None):
-    jd = None
-    if journey_date:
-        try:
-            jd = datetime.strptime(journey_date, "%Y-%m-%d")
-        except ValueError:
-            jd = None
+async def scan(origin: str, dest: str, journey_date: str, radius: float = 25.0):
+    # Journey date is now mandatory
+    try:
+        jd = datetime.strptime(journey_date, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid journey_date format. Use YYYY-MM-DD.")
+
     matches = collect_all(origin, dest, radius_km=radius, journey_date=jd)
     return [
         {
@@ -76,6 +76,7 @@ async def scan(origin: str, dest: str, radius: float = 25.0, journey_date: Optio
             "station_names": m.station_names or [],
             "dates": _filter_operational_dates(m.dates or []),
             "times": m.times or [],
+            "journey_date": journey_date,
             "is_one_way": bool(m.is_one_way),
             "confidence": m.confidence,
             "provenance": m.provenance or {},
@@ -83,6 +84,14 @@ async def scan(origin: str, dest: str, radius: float = 25.0, journey_date: Optio
             "regulation_duration_minutes": getattr(m, "regulation_duration_minutes", None),
             "regulation_details": getattr(m, "regulation_details", None),
             "regulation_reason": getattr(m, "regulation_reason", None),
+            # Timetable fields (to be populated by timetable integration)
+            "scheduled_departure": getattr(m, "scheduled_departure", None),
+            "scheduled_arrival": getattr(m, "scheduled_arrival", None),
+            "revised_departure": getattr(m, "revised_departure", None),
+            "revised_arrival": getattr(m, "revised_arrival", None),
+            "delay_minutes": getattr(m, "delay_minutes", None),
+            "timetable_source": getattr(m, "timetable_source", None),
+            "timetable_retrieved_at": getattr(m, "timetable_retrieved_at", None),
         }
         for m in matches
     ]

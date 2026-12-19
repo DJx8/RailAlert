@@ -30,9 +30,10 @@ class SavedRoute:
 
 
 IMPACT_AFFECTED = "affected"
-IMPACT_POTENTIAL = "potentially_affected"
+IMPACT_POTENTIALLY_AFFECTED = "potentially_affected"
+IMPACT_NOT_RELEVANT = "not_relevant"
+IMPACT_NEEDS_VERIFICATION = "needs_verification"
 IMPACT_INFO = "info_new_option"
-IMPACT_UNCERTAIN = "needs_verification"
 
 EVENT_BADGE = {
     "cancellation": "CANCELLATION",
@@ -56,7 +57,7 @@ class MatchResult:
     reason: str
     matched_station: str
     matched_code: str
-    impact: str = IMPACT_UNCERTAIN
+    impact: str = IMPACT_NEEDS_VERIFICATION
     event_type: str = "other"
     title: str = ""
     train_numbers: list = None
@@ -76,6 +77,15 @@ class MatchResult:
     regulation_duration_minutes: Optional[int] = None
     regulation_details: Optional[str] = None
     regulation_reason: Optional[str] = None
+    # Timetable fields
+    scheduled_departure: Optional[str] = None
+    scheduled_arrival: Optional[str] = None
+    revised_departure: Optional[str] = None
+    revised_arrival: Optional[str] = None
+    delay_minutes: Optional[int] = None
+    timetable_source: Optional[str] = None
+    timetable_retrieved_at: Optional[str] = None
+    journey_date: Optional[str] = None
 
     def __post_init__(self):
         if self.train_numbers is None:
@@ -151,20 +161,16 @@ class RouteMatcher:
         - ONLY match if the train's operational route (origin→dest) actually covers the user's journey
         - Train must run from (expanded) user origin to (expanded) user destination
         - Don't match just because train touches one endpoint or passes through intermediate stations
+
+        Date-aware classification:
+        - affected: Confirmed operational impact on the selected journey date
+        - potentially_affected: Strong indication of impact, but some information is missing
+        - not_relevant: The event does not apply to the selected journey date
+        - needs_verification: The available source information is insufficient or conflicting
         """
         ev_origin = getattr(ev, "origin_code", None)
         ev_dest = getattr(ev, "destination_code", None)
         etype = getattr(ev, "event_type", "other")
-
-        # Date check: if the user gave a journey date and the announcement
-        # lists specific dates that don't include it, downgrade confidence.
-        date_mismatch = False
-        journey_date = route.journey_date
-        ev_dates = getattr(ev, "dates", []) or []
-        if journey_date and ev_dates:
-            jd = journey_date.date() if hasattr(journey_date, "date") else journey_date
-            if jd not in {d.date() for d in ev_dates}:
-                date_mismatch = True
 
         # Check if train's route covers the user's journey
         # User journey: origin_expanded → dest_expanded
@@ -177,26 +183,71 @@ class RouteMatcher:
                 or (ev_origin in dest_expanded and ev_dest in origin_expanded)
             )
 
+        # Date check: if the user gave a journey date and the announcement
+        # lists specific dates, check if they include it
+        journey_date = route.journey_date
+        ev_dates = getattr(ev, "dates", []) or []
+        date_matches = True
+        date_info = ""
+        if journey_date and ev_dates:
+            jd = journey_date.date() if hasattr(journey_date, "date") else journey_date
+            ev_date_set = {d.date() for d in ev_dates}
+            if jd in ev_date_set:
+                date_matches = True
+                date_info = " (journey date matches)"
+            else:
+                date_matches = False
+                date_info = " (journey date does not match operational dates)"
+        elif journey_date and not ev_dates:
+            # Journey date provided but no operational dates in announcement
+            date_matches = False
+            date_info = " (no operational dates in announcement)"
+
         if train_covers_journey:
             # Train runs the exact route the user cares about
             if etype in ("cancellation", "partial_cancellation"):
-                impact = IMPACT_AFFECTED
-                reason = "Journey affected — Cancellation" + (" (different date)" if date_mismatch else "")
+                if date_matches:
+                    impact = IMPACT_AFFECTED
+                    reason = "Journey affected — Cancellation" + date_info
+                else:
+                    impact = IMPACT_NOT_RELEVANT
+                    reason = "Cancellation applies to different date(s)" + date_info
             elif etype == "diversion":
-                impact = IMPACT_AFFECTED
-                reason = "Journey affected — Diversion, check if your stations are skipped"
+                if date_matches:
+                    impact = IMPACT_AFFECTED
+                    reason = "Journey affected — Diversion, check if your stations are skipped" + date_info
+                else:
+                    impact = IMPACT_NOT_RELEVANT
+                    reason = "Diversion applies to different date(s)" + date_info
             elif etype in ("rescheduling", "regulation", "timings"):
-                impact = IMPACT_AFFECTED
-                reason = "Journey affected — Timing change"
+                if date_matches:
+                    impact = IMPACT_AFFECTED
+                    reason = "Journey affected — Timing change" + date_info
+                else:
+                    impact = IMPACT_NOT_RELEVANT
+                    reason = "Timing change applies to different date(s)" + date_info
             elif etype in ("special", "new_train"):
-                impact = IMPACT_INFO
-                reason = "Potentially useful additional service on your route"
+                if date_matches:
+                    impact = IMPACT_INFO
+                    reason = "Additional service operating on your journey date" + date_info
+                else:
+                    impact = IMPACT_INFO
+                    reason = "Additional service on your route (check dates)" + date_info
             elif etype == "stoppage":
-                impact = IMPACT_POTENTIAL
-                reason = "Additional stoppage may help your journey"
+                if date_matches:
+                    impact = IMPACT_POTENTIALLY_AFFECTED
+                    reason = "Additional stoppage may help your journey" + date_info
+                else:
+                    impact = IMPACT_NOT_RELEVANT
+                    reason = "Stoppage change applies to different date(s)" + date_info
             else:
-                impact = IMPACT_UNCERTAIN
-                reason = "Train on your route has an announcement — verify details"
+                # Unknown/other event type
+                if date_matches:
+                    impact = IMPACT_NEEDS_VERIFICATION
+                    reason = "Announcement on your route and date — verify details" + date_info
+                else:
+                    impact = IMPACT_NEEDS_VERIFICATION
+                    reason = "Announcement on your route but date unclear" + date_info
             return impact, reason, dest_st.name, dest_st.code
 
         # NO MATCH: Train doesn't run the user's journey
@@ -294,6 +345,6 @@ class RouteMatcher:
                 if match:
                     results.append(match)
 
-        _order = {IMPACT_AFFECTED: 0, IMPACT_UNCERTAIN: 1, IMPACT_POTENTIAL: 2, IMPACT_INFO: 3}
+        _order = {IMPACT_AFFECTED: 0, IMPACT_POTENTIALLY_AFFECTED: 1, IMPACT_INFO: 2, IMPACT_NEEDS_VERIFICATION: 3, IMPACT_NOT_RELEVANT: 4}
         results.sort(key=lambda m: _order.get(m.impact, 9))
         return results

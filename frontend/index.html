@@ -15,7 +15,7 @@
 
         <div class="bg-white p-6 rounded-xl shadow-md mb-8">
             <h2 class="text-xl font-bold mb-4">Check Route Impacts</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Origin Station</label>
                     <input type="text" id="origin" value="SBC" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500">
@@ -24,8 +24,12 @@
                     <label class="block text-sm font-medium text-gray-700 mb-1">Destination Station</label>
                     <input type="text" id="dest" value="MAS" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500">
                 </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Journey Date <span class="text-red-500">*</span></label>
+                    <input type="date" id="journey_date" class="w-full border border-gray-300 rounded-lg p-2.5 focus:ring-2 focus:ring-indigo-500" required>
+                </div>
             </div>
-            <button onclick="checkRoute()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg shadow">
+            <button onclick="checkRoute()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg shadow" id="scanBtn" disabled>
                 Scan Announcements
             </button>
         </div>
@@ -38,17 +42,46 @@
     </div>
 
     <script>
+        // Set default journey date to today and disable past dates
+        const journeyDateInput = document.getElementById('journey_date');
+        const today = new Date().toISOString().split('T')[0];
+        journeyDateInput.value = today;
+        journeyDateInput.min = today;
+
+        // Enable/disable scan button based on all required fields
+        function validateForm() {
+            const origin = document.getElementById('origin').value.trim();
+            const dest = document.getElementById('dest').value.trim();
+            const journeyDate = journeyDateInput.value;
+            const scanBtn = document.getElementById('scanBtn');
+            scanBtn.disabled = !(origin && dest && journeyDate);
+        }
+
+        document.getElementById('origin').addEventListener('input', validateForm);
+        document.getElementById('dest').addEventListener('input', validateForm);
+        journeyDateInput.addEventListener('change', validateForm);
+
+        // Initial validation
+        validateForm();
+
         async function checkRoute() {
-            const origin = document.getElementById('origin').value;
-            const dest = document.getElementById('dest').value;
+            const origin = document.getElementById('origin').value.trim();
+            const dest = document.getElementById('dest').value.trim();
+            const journeyDate = document.getElementById('journey_date').value;
             const resultsDiv = document.getElementById('results');
             const loadingDiv = document.getElementById('loading');
+
+            if (!origin || !dest || !journeyDate) {
+                alert('Please fill in all three fields: Origin, Destination, and Journey Date');
+                return;
+            }
 
             resultsDiv.innerHTML = '';
             loadingDiv.classList.remove('hidden');
 
             try {
-                const res = await fetch('http://localhost:8002/scan?origin=' + encodeURIComponent(origin) + '&dest=' + encodeURIComponent(dest));
+                const params = new URLSearchParams({origin, dest, journey_date: journeyDate});
+                const res = await fetch('http://localhost:8002/scan?' + params.toString());
                 const data = await res.json();
 
                 loadingDiv.classList.add('hidden');
@@ -62,6 +95,38 @@
                     const card = document.createElement('div');
                     const impactClass = item.impact === 'affected' ? 'border-red-600' : item.impact === 'potentially_affected' ? 'border-orange-600' : item.impact === 'info_new_option' ? 'border-green-600' : 'border-indigo-600';
                     card.className = 'bg-white p-6 rounded-xl shadow border-l-4 ' + impactClass;
+
+                    // Format dates for display
+                    const formatDate = (isoDate) => {
+                        if (!isoDate) return '';
+                        const d = new Date(isoDate);
+                        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                    };
+
+                    // Build time comparison display
+                    let scheduleHtml = '';
+                    if (item.scheduled_departure || item.scheduled_arrival || item.revised_departure || item.revised_arrival) {
+                        scheduleHtml = '<div class="mt-3 pt-3 border-t grid grid-cols-2 gap-2 text-sm">';
+                        if (item.scheduled_departure) {
+                            scheduleHtml += '<div><strong>Scheduled Dep:</strong> ' + item.scheduled_departure + '</div>';
+                        }
+                        if (item.revised_departure) {
+                            scheduleHtml += '<div class="text-red-600"><strong>Revised Dep:</strong> ' + item.revised_departure + '</div>';
+                        }
+                        if (item.scheduled_arrival) {
+                            scheduleHtml += '<div><strong>Scheduled Arr:</strong> ' + item.scheduled_arrival + '</div>';
+                        }
+                        if (item.revised_arrival) {
+                            scheduleHtml += '<div class="text-red-600"><strong>Revised Arr:</strong> ' + item.revised_arrival + '</div>';
+                        }
+                        if (item.delay_minutes !== undefined && item.delay_minutes !== null) {
+                            const delayClass = item.delay_minutes > 0 ? 'text-red-600' : 'text-green-600';
+                            scheduleHtml += '<div class="col-span-2 ' + delayClass + '"><strong>Delay: ' + Math.abs(item.delay_minutes) + ' min</strong></div>';
+                        }
+                        scheduleHtml += '</div>';
+                    } else if (item.times && item.times.length > 0) {
+                        scheduleHtml = '<div class="text-xs text-gray-500">Times: ' + item.times.join(', ') + '</div>';
+                    }
 
                     let trainsHtml = '';
                     if (item.train_numbers && item.train_numbers.length > 0) {
@@ -83,18 +148,17 @@
                     }
 
                     if (item.stations && item.stations.length > 0) {
-                        routeHtml += '<div class="text-xs text-gray-500">Stations: ' + item.stations.slice(0, 5).join(', ') + (item.stations.length > 5 ? '...' : '') + '</div>';
+                        routeHtml += '<div class="text-xs text-gray-500">Stations: ' + item.stations.slice(0, 8).join(', ') + (item.stations.length > 8 ? '...' : '') + '</div>';
                     }
 
                     let datesHtml = '';
                     if (item.dates && item.dates.length > 0) {
-                        datesHtml = '<div class="text-xs text-gray-500">Dates: ' + item.dates.join(', ') + '</div>';
+                        const formattedDates = item.dates.map(formatDate).join(', ');
+                        datesHtml = '<div class="text-xs text-gray-500">Operational Dates: ' + formattedDates + '</div>';
                     }
 
-                    let timesHtml = '';
-                    if (item.times && item.times.length > 0) {
-                        timesHtml = '<div class="text-xs text-gray-500">Times: ' + item.times.join(', ') + '</div>';
-                    }
+                    // Journey date context
+                    const journeyDateHtml = item.journey_date ? '<div class="text-xs text-indigo-600">Your Journey Date: ' + formatDate(item.journey_date) + '</div>' : '';
 
                     card.innerHTML = '<div class="flex justify-between items-start mb-2">' +
                         '<span class="text-xs font-semibold px-2.5 py-0.5 bg-indigo-100 text-indigo-800 rounded">' + item.event_type.toUpperCase() + '</span>' +
@@ -104,8 +168,11 @@
                         trainsHtml +
                         routeHtml +
                         datesHtml +
-                        timesHtml +
+                        journeyDateHtml +
+                        scheduleHtml +
                         '<div class="mt-3 text-sm text-gray-600">' + item.reason + '</div>' +
+                        (item.regulation_details ? '<div class="mt-2 text-sm text-gray-600"><strong>Details:</strong> ' + item.regulation_details + '</div>' : '') +
+                        (item.regulation_reason ? '<div class="mt-2 text-sm text-gray-600"><strong>Reason:</strong> ' + item.regulation_reason + '</div>' : '') +
                         '<div class="flex items-center mt-3">' +
                         '<a href="' + item.url + '" target="_blank" class="text-indigo-600 hover:underline text-sm font-medium">View Official Announcement →</a>' +
                         '<button onclick="sendFeedback(\'' + item.id + '\', \'positive\')" class="ml-2 bg-green-600 hover:bg-green-700 text-white text-xs rounded px-1 py-0.5 rounded-full">👍</button>' +
