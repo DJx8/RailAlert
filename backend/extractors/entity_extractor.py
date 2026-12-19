@@ -365,7 +365,10 @@ def parse_operational_dates_with_context(text: str) -> list[dict]:
     for pattern, ctx in compiled_patterns:
         for m in pattern.finditer(text):
             # Extract the date from the match
-            date_str = m.group(1) if m.lastindex >= 1 else m.group(0)
+            date_str = m.group(1) if m.lastindex >= 1 and m.group(1) else m.group(0)
+            # Skip if no date string extracted
+            if not date_str:
+                continue
             # Parse the date
             parsed_dates = parse_operational_dates(date_str)
             for d in parsed_dates:
@@ -846,6 +849,31 @@ class EntityExtractor:
         for m in re.finditer(r"\b([A-Z]{2,5})\b", section):
             candidates.append(m.group(1))
 
+        # Also extract station names from the section text for resolution
+        # This handles names like "Mysuru", "Renigunta", etc. that get resolved to codes
+        # Filter out common non-station words like "No", "Train", "Express", etc.
+        skip_words = {"no", "train", "express", "special", "superfast", "rajdhani", "shatabdi",
+                      "memu", "demu", "passenger", "mail", "cargo", "goods", "engine",
+                      "coach", "wagon", "rake", "lot", "lot/"}
+        name_candidates: list[str] = re.findall(r'\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,3})\b', section)
+        for name in name_candidates:
+            # Skip if the name starts with a common non-station word
+            first_word = name.split()[0].lower() if name.split() else ""
+            if first_word in skip_words:
+                continue
+
+            # Try resolving the full name first
+            resolved = self.stations.resolve(name)
+            if resolved and self.stations.is_known(resolved.code):
+                candidates.append(resolved.code)
+            else:
+                # Try resolving just the first word (handles "Renigunta Express" -> "Renigunta" -> RU)
+                first_word = name.split()[0] if name.split() else ""
+                if first_word:
+                    resolved_first = self.stations.resolve(first_word)
+                    if resolved_first and self.stations.is_known(resolved_first.code):
+                        candidates.append(resolved_first.code)
+
         # Validate stations - ONLY accept codes that exist in the station database
         # Prefer name-based resolution to handle aliases like "KSR Bengaluru" -> SBC
         for cand in candidates:
@@ -884,16 +912,23 @@ class EntityExtractor:
 
         ev.is_one_way = bool(re.search(r"one[\s-]?way", section, re.I))
 
-        # Origin/destination from resolved route
+        # Origin/destination from resolved route and stations
         resolved_route: list[str] = []
         for bit in route_bits:
             st = self.stations.resolve(bit)
             if st and st.code not in resolved_route:
                 resolved_route.append(st.code)
-        if len(resolved_route) >= 2:
-            ev.origin_code, ev.destination_code = resolved_route[0], resolved_route[1]
-        elif resolved_route:
-            ev.origin_code = resolved_route[0]
+
+        # Also consider all resolved stations from the candidates
+        all_resolved: list[str] = list(resolved_route)
+        for st_code in ev.stations:
+            if st_code not in all_resolved:
+                all_resolved.append(st_code)
+
+        if len(all_resolved) >= 2:
+            ev.origin_code, ev.destination_code = all_resolved[0], all_resolved[1]
+        elif len(all_resolved) == 1:
+            ev.origin_code = all_resolved[0]
 
         # Provenance tracking
         ev.provenance = {
