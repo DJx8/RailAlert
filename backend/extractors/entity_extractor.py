@@ -151,6 +151,84 @@ def parse_dates(text: str) -> list[datetime]:
     return sorted(set(dates))
 
 
+def parse_operational_dates(text: str) -> list[datetime]:
+    """Extract operational dates, excluding reference dates.
+
+    Reference dates are those that appear in contexts like:
+    - "Press Note No. X dated DD.MM.YYYY"
+    - "notification issued vide ... dated DD.MM.YYYY"
+    - "published on DD.MM.YYYY"
+
+    Operational dates are those that describe when a train event occurs:
+    - "Cancelled on DD Mon YYYY"
+    - "scheduled to depart ... on DD Mon YYYY"
+    - "effective from DD Mon YYYY"
+    """
+    dates = []
+    seen = set()
+
+    # Find all dates with context
+    # First, mark reference date positions
+    reference_positions = set()
+    ref_pattern = re.compile(r'(?:dated|published|issued|notification|press note|vide)\s+.*?(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+\d{2,4})', re.I)
+    for m in ref_pattern.finditer(text):
+        # Mark the date portion as a reference date
+        for date_m in DATE_RE.finditer(m.group()):
+            reference_positions.add((date_m.start(), date_m.end()))
+        for date_m in DATE_MONTH_RE.finditer(m.group()):
+            reference_positions.add((date_m.start(), date_m.end()))
+
+    # Extract dates, skipping reference dates
+    for m in DATE_RE.finditer(text):
+        d, mo, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if y < 100:
+            y += 2000
+        if not (1 <= mo <= 12 and 1 <= d <= 31):
+            continue
+        if mo == 2 and d > 29:
+            continue
+        key = f"{d}-{mo}-{y}"
+        if key in seen:
+            continue
+        # Check if this date is in a reference context
+        pos = (m.start(), m.end())
+        if any(r[0] <= pos[0] and pos[1] <= r[1] for r in reference_positions):
+            continue
+        seen.add(key)
+        try:
+            dates.append(datetime(y, mo, d))
+        except ValueError:
+            pass
+
+    for m in DATE_MONTH_RE.finditer(text):
+        # Could be either Month Day Year (groups 1,2,3) or Day Month Year (groups 4,5,6)
+        if m.group(1):  # Month first: December 18, 2026
+            mo = MONTHS.get(m.group(1).lower()[:3])
+            d = int(m.group(2))
+            y = int(m.group(3))
+        else:  # Day first: 18 December 2026
+            d = int(m.group(4))
+            mo = MONTHS.get(m.group(5).lower()[:3])
+            y = int(m.group(6))
+        if y < 100:
+            y += 2000
+        if mo is None or not (1 <= d <= 31):
+            continue
+        key = f"{d}-{mo}-{y}"
+        if key in seen:
+            continue
+        pos = (m.start(), m.end())
+        if any(r[0] <= pos[0] and pos[1] <= r[1] for r in reference_positions):
+            continue
+        seen.add(key)
+        try:
+            dates.append(datetime(y, mo, d))
+        except ValueError:
+            pass
+
+    return sorted(set(dates))
+
+
 def parse_train_numbers(text: str) -> list[str]:
     """Extract train numbers; a '20657/20658' pair yields both parts."""
     out: list[str] = []
@@ -535,7 +613,7 @@ class EntityExtractor:
                         ev.station_names.append(st.name)
 
         # Extract dates/times from this section (not full text)
-        ev.dates = parse_dates(section)
+        ev.dates = parse_operational_dates(section)
         ev.times = parse_times(section)
 
         # Detect event type from this section only

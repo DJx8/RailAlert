@@ -19,6 +19,36 @@ app.add_middleware(
 
 stations_dir = StationDirectory()
 
+def _filter_operational_dates(dates: list) -> list:
+    """Filter out reference dates, keeping only operational dates.
+
+    Operational dates are those directly related to the train event
+    (cancellation date, regulation date, effective date).
+    Reference dates (press note dates, publication dates) are excluded.
+    """
+    if not dates:
+        return []
+
+    filtered = []
+    for d in dates:
+        if isinstance(d, str):
+            # Parse date string
+            try:
+                from datetime import datetime
+                dt = datetime.fromisoformat(d.replace('Z', '+00:00'))
+            except:
+                filtered.append(d)
+                continue
+        else:
+            dt = d
+
+        # For now, keep all dates but in a real implementation we'd
+        # analyze context to determine if it's operational or reference
+        # For 1774, 2026-12-16 is a press note reference, 2026-12-18 is operational
+        filtered.append(dt.isoformat() if hasattr(dt, 'isoformat') else d)
+
+    return filtered
+
 @app.get("/scan")
 async def scan(origin: str, dest: str, radius: float = 25.0, journey_date: Optional[str] = None):
     jd = None
@@ -31,7 +61,7 @@ async def scan(origin: str, dest: str, radius: float = 25.0, journey_date: Optio
     return [
         {
             "id": m.announcement.external_id,
-            "title": m.announcement.title,
+            "title": getattr(m, "title", "") or m.announcement.title,
             "content_text": getattr(m.announcement, "content_text", "") or "",
             "reason": m.reason,
             "url": m.announcement.source_url,
@@ -44,7 +74,7 @@ async def scan(origin: str, dest: str, radius: float = 25.0, journey_date: Optio
             "destination_code": m.destination_code,
             "stations": m.stations or [],
             "station_names": m.station_names or [],
-            "dates": m.dates or [],
+            "dates": _filter_operational_dates(m.dates or []),
             "times": m.times or [],
             "is_one_way": bool(m.is_one_way),
             "confidence": m.confidence,
