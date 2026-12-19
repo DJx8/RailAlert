@@ -80,6 +80,9 @@ async def scan(origin: str, dest: str, radius: float = 25.0, journey_date: Optio
             "confidence": m.confidence,
             "provenance": m.provenance or {},
             "route_text": m.route_text or "",
+            "regulation_duration_minutes": getattr(m, "regulation_duration_minutes", None),
+            "regulation_details": getattr(m, "regulation_details", None),
+            "regulation_reason": getattr(m, "regulation_reason", None),
         }
         for m in matches
     ]

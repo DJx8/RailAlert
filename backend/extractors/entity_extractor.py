@@ -74,8 +74,10 @@ CATEGORY_RULES: list[tuple[str, str]] = [
 ]
 
 # Time like 05:30 hrs, 1730 hrs, 12:30 pm, 8.45 am.
+# Must have hrs/am/pm suffix OR be a clear 4-digit HHMM format
+# Prevents dates like "16.12.2026" from being parsed as "16:12"
 TIME_RE = re.compile(
-    r"\b(\d{1,2})[:.](\d{2})\s*(hrs?|am|pm)?\b", re.I
+    r"\b(\d{1,2})[:.](\d{2})\s*(hrs?|am|pm)\b", re.I
 )
 TIME_HRS_RE = re.compile(r"\b(\d{3,4})\s*(hrs?)\b", re.I)
 
@@ -104,6 +106,10 @@ class ExtractedEvent:
     is_one_way: bool = False
     provenance: dict = field(default_factory=dict)
     source_hint: str = "extracted_from_official_announcement"
+    # Regulation-specific fields
+    regulation_duration_minutes: Optional[int] = None
+    regulation_details: Optional[str] = None
+    regulation_reason: Optional[str] = None
 
 
 def parse_dates(text: str) -> list[datetime]:
@@ -300,6 +306,47 @@ def detect_train_name(text: str) -> Optional[str]:
         if len(cand) >= 6:
             return cand
     return None
+
+
+def extract_regulation_details(text: str) -> tuple[Optional[int], Optional[str], Optional[str]]:
+    """Extract regulation duration, details, and reason from announcement text.
+
+    Returns (duration_minutes, details, reason)
+    """
+    duration = None
+    details = None
+    reason = None
+
+    # Pattern: "regulated for 75 minutes en route (25 minutes each over ...)"
+    reg_duration_pattern = re.compile(
+        r'regulat(?:e|ed|ion).*?(\d+)\s*minutes?', re.I
+    )
+    m = reg_duration_pattern.search(text)
+    if m:
+        duration = int(m.group(1))
+
+    # Pattern: "25 minutes each over South Western Railway, South Coast Railway, and East Coast Railway jurisdictions"
+    reg_details_pattern = re.compile(
+        r'(\d+)\s*minutes?\s*each\s*over\s+([^.]+?)(?:\s*\)|\s*$)', re.I
+    )
+    m = reg_details_pattern.search(text)
+    if m:
+        details = f"{m.group(1)} minutes each over {m.group(2).strip()}"
+
+    # Pattern: "due to ... works at ..." or "due to railway-related works at ..."
+    reg_reason_pattern = re.compile(
+        r'due to\s+([^.]+?works?\s+at\s+[^.]+)', re.I
+    )
+    m = reg_reason_pattern.search(text)
+    if not m:
+        reg_reason_pattern = re.compile(
+            r'due to\s+([^.]+)', re.I
+        )
+        m = reg_reason_pattern.search(text)
+    if m:
+        reason = m.group(1).strip()
+
+    return duration, details, reason
 
 
 def parse_times(text: str) -> list[str]:
@@ -601,15 +648,15 @@ class EntityExtractor:
         # Extract station candidates from this section
         candidates: list[str] = []
         candidates.extend(route_bits)
-        for m in re.finditer(r"\b([A-Z]{1,5})\b", section):
+        # Only match 2+ letter codes to avoid single-letter false positives like "S" from "South"
+        for m in re.finditer(r"\b([A-Z]{2,5})\b", section):
             candidates.append(m.group(1))
 
-        # Validate stations - only add codes that exist in the database
+        # Validate stations - ONLY accept codes that exist in the station database
         for cand in candidates:
-            st = self.stations.resolve(cand)
-            if st and st.code not in ev.stations:
-                # Check if it's a real station (not a spurious match)
-                if self.stations.is_known(st.code) or st.name == st.code:
+            if self.stations.is_known(cand):
+                st = self.stations.get(cand)
+                if st and st.code not in ev.stations:
                     ev.stations.append(st.code)
                     if st.name not in ev.station_names:
                         ev.station_names.append(st.name)
@@ -620,6 +667,10 @@ class EntityExtractor:
 
         # Detect event type from this section only
         ev.event_type, ev.confidence = detect_event_type(section)
+
+        # Extract regulation details if applicable
+        if ev.event_type == "regulation":
+            ev.regulation_duration_minutes, ev.regulation_details, ev.regulation_reason = extract_regulation_details(section)
 
         # Detect train name from this section
         ev.train_name = detect_train_name(section)

@@ -48,7 +48,7 @@
             loadingDiv.classList.remove('hidden');
 
             try {
-                const res = await fetch('http://localhost:8001/scan?origin=' + encodeURIComponent(origin) + '&dest=' + encodeURIComponent(dest));
+                const res = await fetch('http://localhost:8002/scan?origin=' + encodeURIComponent(origin) + '&dest=' + encodeURIComponent(dest));
                 const data = await res.json();
 
                 loadingDiv.classList.add('hidden');
@@ -121,7 +121,7 @@
 
         async function sendFeedback(id, score) {
             try {
-                const res = await fetch('http://localhost:8001/feedback', {
+                const res = await fetch('http://localhost:8002/feedback', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ id: id, score: score, timestamp: new Date().toISOString() })

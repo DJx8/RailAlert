@@ -72,6 +72,10 @@ class MatchResult:
     confidence: float = 0.0
     provenance: dict = None
     route_text: str = ""
+    # Regulation-specific fields
+    regulation_duration_minutes: Optional[int] = None
+    regulation_details: Optional[str] = None
+    regulation_reason: Optional[str] = None
 
     def __post_init__(self):
         if self.train_numbers is None:
@@ -107,8 +111,8 @@ class RouteMatcher:
             text = f"{announcement.title} {announcement.content_text}"
         codes = set()
 
-        # Strategy 1: uppercase station codes as standalone words
-        word_pattern = re.compile(r'\b([A-Z]{1,5}[0-9]{0,2})\b')
+        # Strategy 1: uppercase station codes as standalone words (min 2 letters to avoid false positives)
+        word_pattern = re.compile(r'\b([A-Z]{2,5}[0-9]{0,2})\b')
         for m in word_pattern.finditer(text):
             code = m.group(1)
             st = self.stations.get(code)
@@ -265,6 +269,9 @@ class RouteMatcher:
             confidence=float(getattr(ev, "confidence", 0.0)) if ev else 0.0,
             provenance=dict(getattr(ev, "provenance", {}) or {}) if ev else {},
             route_text=getattr(ev, "route_text", "") if ev else "",
+            regulation_duration_minutes=getattr(ev, "regulation_duration_minutes", None) if ev else None,
+            regulation_details=getattr(ev, "regulation_details", None) if ev else None,
+            regulation_reason=getattr(ev, "regulation_reason", None) if ev else None,
         )
 
     def scan(
