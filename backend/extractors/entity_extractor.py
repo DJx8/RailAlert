@@ -172,11 +172,13 @@ def parse_operational_dates(text: str) -> list[datetime]:
     reference_positions = set()
     ref_pattern = re.compile(r'(?:dated|published|issued|notification|press note|vide)\s+.*?(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+\d{2,4})', re.I)
     for m in ref_pattern.finditer(text):
-        # Mark the date portion as a reference date
+        # Get the absolute position of the match in the original text
+        match_start = m.start()
+        # Mark the date portion as a reference date using absolute positions
         for date_m in DATE_RE.finditer(m.group()):
-            reference_positions.add((date_m.start(), date_m.end()))
+            reference_positions.add((match_start + date_m.start(), match_start + date_m.end()))
         for date_m in DATE_MONTH_RE.finditer(m.group()):
-            reference_positions.add((date_m.start(), date_m.end()))
+            reference_positions.add((match_start + date_m.start(), match_start + date_m.end()))
 
     # Extract dates, skipping reference dates
     for m in DATE_RE.finditer(text):
