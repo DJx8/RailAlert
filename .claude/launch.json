@@ -4,7 +4,7 @@
     {
       "name": "railalert-api",
       "runtimeExecutable": "C:\\Projects\\RailAlert\\backend\\.venv\\Scripts\\uvicorn.exe",
-      "runtimeArgs": ["backend.api.server:app", "--port", "8002"],
+      "runtimeArgs": ["backend.api.server:app", "--port", "8002", "--reload"],
       "port": 8002
     },
     {

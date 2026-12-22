@@ -933,16 +933,20 @@ class EntityExtractor:
             if clean_ln:
                 title_lines.append(clean_ln)
 
-        # Remove section markers (I., II., etc.) from the beginning
-        combined = ' '.join(title_lines)
-        combined = re.sub(r'^[IVX]+\.?\s*', '', combined)
+        # Remove list markers from the beginning: roman section headers (I., II.) and
+        # arabic item numbers (1., 2.) left behind by _split_by_train_sections. The marker
+        # must be followed by whitespace so a leading date like "18.12.2026" survives.
+        def strip_marker(s: str) -> str:
+            return re.sub(r"^(?:[IVX]+|\d+)[.)](?:\s+|$)", "", s, flags=re.I).strip()
 
-        # If still just section marker, take more content
-        if combined in ('I.', 'II.', 'III.', 'IV.', 'V.'):
-            if len(lines) > 1:
-                combined = lines[1].strip()
-            elif len(lines) > 0:
-                combined = lines[0].strip()
+        combined = strip_marker(' '.join(title_lines))
+
+        # If the title lines held nothing but a marker, take the next line that has content.
+        if not combined:
+            combined = next(
+                (m for m in (strip_marker(ln) for ln in lines) if m),
+                ' '.join(title_lines).strip(),
+            )
 
         ev.title = combined[:120].strip()
 

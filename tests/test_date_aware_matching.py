@@ -1,6 +1,7 @@
 """Regression tests for date-aware journey matching and timetable integration."""
 from datetime import datetime
 from pathlib import Path
+import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -76,6 +77,27 @@ def test_parse_recurring_date_list_multiple_and_days():
     assert {d.date().isoformat() for d in dates} == {
         "2026-12-20", "2026-12-27", "2027-01-03", "2027-01-10", "2027-01-17"
     }
+
+
+def test_section_title_strips_list_markers():
+    """Numbered item markers must not leak into the event title."""
+    extractor = EntityExtractor(StationDirectory())
+    ann = AnnouncementContent(
+        external_id="test_markers",
+        title="Regulation of Train Services",
+        content_text=(
+            "1.\nTrain No. 17423 Tirupati - Chikkamagaluru Weekly Express will be regulated on 17.12.2026.\n"
+            "2.\nTrain No. 22135 Mysuru - Renigunta Weekly Superfast Express will be regulated on 18.12.2026."
+        ),
+        published_date=datetime(2026, 12, 16),
+        raw_html="",
+        source_url="https://example.test/preview/1",
+    )
+    events = extractor.extract_all(ann)
+    assert events, "expected at least one extracted event"
+    for ev in events:
+        assert not re.match(r"^(?:[IVX]+|\d+)[.)]", ev.title), ev.title
+        assert ev.title.startswith("Train No.")
 
 
 def test_parse_operational_dates_with_context_cancellation():
