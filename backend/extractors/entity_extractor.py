@@ -184,21 +184,27 @@ def parse_operational_dates(text: str) -> list[datetime]:
     # Determine reasonable date bounds
     from datetime import datetime as dt
     current_year = dt.now().year
+    current_month = dt.now().month
     min_year = current_year - 1
     max_year = current_year + 2
 
     # Find all dates with context
     # First, mark reference date positions
+    # Reference dates: "Press Release No. 429 dt:16.12.2026", "dated 16.12.2026", etc.
     reference_positions = set()
-    ref_pattern = re.compile(r'(?:dated|published|issued|notification|press note|vide)\s+.*?(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+\d{2,4})', re.I)
-    for m in ref_pattern.finditer(text):
-        # Get the absolute position of the match in the original text
-        match_start = m.start()
-        # Mark the date portion as a reference date using absolute positions
-        for date_m in DATE_RE.finditer(m.group()):
-            reference_positions.add((match_start + date_m.start(), match_start + date_m.end()))
-        for date_m in DATE_MONTH_RE.finditer(m.group()):
-            reference_positions.add((match_start + date_m.start(), match_start + date_m.end()))
+    ref_pattern = re.compile(r'(?:dated|published|issued|notification|press\s*note|vide|dt:)\s*.*?(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+\d{2,4})', re.I)
+    # Also match "Press Release No. XXXX dt:DD.MM.YYYY" pattern specifically
+    ref_pattern2 = re.compile(r'(?:Press\s*Release|pr\.?)\s*no\.?\s*\d+\s*(?:dt:)?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})', re.I)
+
+    for pat in [ref_pattern, ref_pattern2]:
+        for m in pat.finditer(text):
+            # Get the absolute position of the match in the original text
+            match_start = m.start()
+            # Mark the date portion as a reference date using absolute positions
+            for date_m in DATE_RE.finditer(m.group()):
+                reference_positions.add((match_start + date_m.start(), match_start + date_m.end()))
+            for date_m in DATE_MONTH_RE.finditer(m.group()):
+                reference_positions.add((match_start + date_m.start(), match_start + date_m.end()))
 
     # Handle "Month Day, Day" pattern (e.g., "Dec. 18, 25" -> Dec 18 and Dec 25)
     # This regex finds "Month Day, Day" where the second number is 1-31 (not a year)
@@ -293,6 +299,117 @@ def parse_operational_dates(text: str) -> list[datetime]:
             dates.append(datetime(y, mo, d))
         except ValueError:
             pass
+
+    # Also parse recurring date lists (e.g., "Dec. 18, 25, Jan. 1, and 8")
+    recurring_dates = parse_recurring_date_list(text, current_year, current_month)
+    for rd in recurring_dates:
+        key = rd.date().isoformat() if hasattr(rd, 'date') else rd.isoformat()
+        if key not in seen:
+            seen.add(key)
+            dates.append(rd)
+
+    return sorted(set(dates))
+
+
+def parse_recurring_date_list(text: str, current_year: int | None = None, current_month: int | None = None) -> list[datetime]:
+    """Parse recurring date patterns like 'Dec. 18, 25, Jan. 1, and 8'.
+
+    Handles year rollover when the date list spans across months/years.
+    Returns all dates explicitly mentioned in the recurring list.
+
+    Pattern matches:
+    - "Dec 18, 25" -> Dec 18 and Dec 25 of same year
+    - "Dec 18, 25, Jan 1" -> Dec 18, Dec 25, Jan 1 (rollover to next year)
+    - "Dec 18, 25, Jan 1, 8" -> Dec 18, Dec 25, Jan 1, Jan 8 (both in next year)
+    """
+    if current_year is None:
+        current_year = datetime.now().year
+    if current_month is None:
+        current_month = datetime.now().month
+
+    dates = []
+    seen = set()
+
+    # 1. Find all explicit "Month Day" patterns first
+    # Group(1)=month, Group(2)=day
+    month_day_re = re.compile(
+        r'\b(Dec|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov)\.?\s+(\d{1,2})',
+        re.I
+    )
+
+    month_positions = []  # (position, month_num, day, source='explicit')
+    for m in month_day_re.finditer(text):
+        mo = MONTHS.get(m.group(1).lower()[:3])
+        day = int(m.group(2))
+        if mo and 1 <= day <= 31:
+            month_positions.append((m.start(), mo, day, 'explicit'))
+
+    # Also find standalone days after comma (same month continuation)
+    # Pattern: ", DD" where DD is 1-31 and no month follows
+    # This covers: "Dec 18, 25" -> day 25 inherits Dec
+    comma_day_re = re.compile(r',\s*(\d{1,2})(?!\s*(?:st|nd|rd|th)?\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov)\b)', re.I)
+    comma_days = []
+    for m in comma_day_re.finditer(text):
+        day = int(m.group(1))
+        if 1 <= day <= 31:
+            comma_days.append((m.start(), day, m.end()))
+
+    # Also find days after "and" - they inherit the previous month
+    # Pattern: ", and DD"
+    and_day_re = re.compile(r',\s*and\s+(\d{1,2})\b', re.I)
+    and_days = []
+    for m in and_day_re.finditer(text):
+        day = int(m.group(1))
+        if 1 <= day <= 31:
+            and_days.append((m.start(), day, m.end()))
+
+    # Merge comma_days into month_positions (they inherit previous month)
+    for cpos, day, _ in comma_days:
+        prev_mo = None
+        for pos, mo, d, src in month_positions:
+            if pos < cpos:
+                prev_mo = mo
+        if prev_mo:
+            month_positions.append((cpos, prev_mo, day, 'comma_continuation'))
+
+    # Merge and_days into month_positions (they inherit the most recent month)
+    for cpos, day, _ in and_days:
+        prev_mo = None
+        for pos, mo, d, src in month_positions:
+            if pos < cpos:
+                prev_mo = mo
+        if prev_mo:
+            month_positions.append((cpos, prev_mo, day, 'and_continuation'))
+
+    if not month_positions:
+        return dates
+
+    # 2. Process each month with year assignment
+    # Sort by position to process in order
+    month_positions.sort(key=lambda x: x[0])
+
+    # Track which year we're in for month rollover
+    current_assignment_year = current_year
+
+    for i, (pos, mo, day, source) in enumerate(month_positions):
+        if i == 0:
+            # First date - use current year logic (next year if month already passed)
+            if mo < current_month and datetime.now().year == current_year:
+                current_assignment_year = current_year + 1
+            else:
+                current_assignment_year = current_year
+        else:
+            prev_mo = month_positions[i-1][1]
+            if mo < prev_mo:
+                current_assignment_year += 1
+
+        key = f"{day}-{mo}-{current_assignment_year}"
+        if key not in seen:
+            seen.add(key)
+            try:
+                dates.append(datetime(current_assignment_year, mo, day))
+            except ValueError:
+                pass
 
     return sorted(set(dates))
 
@@ -852,9 +969,13 @@ class EntityExtractor:
         # Also extract station names from the section text for resolution
         # This handles names like "Mysuru", "Renigunta", etc. that get resolved to codes
         # Filter out common non-station words like "No", "Train", "Express", etc.
+        # Also filter out month names (Dec, Jan, Feb, etc.) which resolve to real station codes
+        # but should never be treated as travel stations in this context
         skip_words = {"no", "train", "express", "special", "superfast", "rajdhani", "shatabdi",
                       "memu", "demu", "passenger", "mail", "cargo", "goods", "engine",
-                      "coach", "wagon", "rake", "lot", "lot/"}
+                      "coach", "wagon", "rake", "lot", "lot/",
+                      # Months that resolve to real station codes
+                      "dec", "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov"}
         name_candidates: list[str] = re.findall(r'\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,3})\b', section)
         for name in name_candidates:
             # Skip if the name starts with a common non-station word
