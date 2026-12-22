@@ -948,7 +948,12 @@ class EntityExtractor:
                 ' '.join(title_lines).strip(),
             )
 
-        ev.title = combined[:120].strip()
+        # Truncate for display, but never mid-word: a cut like "Jan. 1, and 8, wi" reads
+        # as a parsing error rather than a shortened title.
+        if len(combined) > 120:
+            ev.title = combined[:120].rsplit(' ', 1)[0].strip() or combined[:120].strip()
+        else:
+            ev.title = combined
 
         # Extract train numbers from this section only
         ev.train_numbers = parse_train_numbers(section)
