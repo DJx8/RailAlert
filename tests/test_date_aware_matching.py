@@ -10,6 +10,7 @@ from backend.extractors.entity_extractor import (
     EntityExtractor,
     parse_operational_dates,
     parse_operational_dates_with_context,
+    parse_recurring_date_list,
 )
 from backend.matcher.route_matcher import RouteMatcher, SavedRoute
 from backend.pipeline import collect_all
@@ -52,6 +53,29 @@ def test_parse_operational_dates_month_day_day_pattern():
     assert len(dates) == 2
     assert datetime(2026, 12, 18) in dates
     assert datetime(2026, 12, 25) in dates
+
+
+def test_parse_recurring_date_list_and_continuation():
+    """A day after ', and' inherits the nearest preceding month, not the first one.
+
+    'Dec. 18, 25, Jan. 1, and 8' must yield Jan 8, not Dec 8.
+    """
+    text = "scheduled to leave Mysuru on Dec. 18, 25, Jan. 1, and 8, will be regulated"
+    dates = parse_recurring_date_list(text, current_year=2026, current_month=12)
+    assert datetime(2026, 12, 18) in dates
+    assert datetime(2026, 12, 25) in dates
+    assert datetime(2027, 1, 1) in dates
+    assert datetime(2027, 1, 8) in dates
+    assert datetime(2026, 12, 8) not in dates
+
+
+def test_parse_recurring_date_list_multiple_and_days():
+    """Days chained by 'and' share the month in force at each position."""
+    text = "leave Hatia on Dec. 20, 27, Jan. 3, 10, and 17"
+    dates = parse_recurring_date_list(text, current_year=2026, current_month=12)
+    assert {d.date().isoformat() for d in dates} == {
+        "2026-12-20", "2026-12-27", "2027-01-03", "2027-01-10", "2027-01-17"
+    }
 
 
 def test_parse_operational_dates_with_context_cancellation():

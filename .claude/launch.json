@@ -4,13 +4,13 @@
     {
       "name": "railalert-api",
       "runtimeExecutable": "C:\\Projects\\RailAlert\\backend\\.venv\\Scripts\\uvicorn.exe",
-      "runtimeArgs": ["backend.api.server:app", "--port", "8000"],
-      "port": 8000
+      "runtimeArgs": ["backend.api.server:app", "--port", "8002"],
+      "port": 8002
     },
     {
       "name": "railalert-frontend",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "3000"],
+      "runtimeArgs": ["-m", "http.server", "3000", "--directory", "frontend"],
       "port": 3000
     }
   ]

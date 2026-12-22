@@ -363,23 +363,17 @@ def parse_recurring_date_list(text: str, current_year: int | None = None, curren
         if 1 <= day <= 31:
             and_days.append((m.start(), day, m.end()))
 
-    # Merge comma_days into month_positions (they inherit previous month)
-    for cpos, day, _ in comma_days:
-        prev_mo = None
-        for pos, mo, d, src in month_positions:
-            if pos < cpos:
-                prev_mo = mo
-        if prev_mo:
-            month_positions.append((cpos, prev_mo, day, 'comma_continuation'))
-
-    # Merge and_days into month_positions (they inherit the most recent month)
-    for cpos, day, _ in and_days:
-        prev_mo = None
-        for pos, mo, d, src in month_positions:
-            if pos < cpos:
-                prev_mo = mo
-        if prev_mo:
-            month_positions.append((cpos, prev_mo, day, 'and_continuation'))
+    # Merge continuation days into month_positions. Each inherits the month of the
+    # nearest preceding date, so candidates must be compared by position, not list order
+    # (comma and "and" matches interleave with the explicit ones). Resolving in position
+    # order lets a later continuation inherit a month that an earlier one assigned.
+    month_positions.sort(key=lambda x: x[0])
+    continuations = [(p, day) for p, day, _ in comma_days] + [(p, day) for p, day, _ in and_days]
+    for cpos, day in sorted(continuations):
+        preceding = [p for p in month_positions if p[0] < cpos]
+        if preceding:
+            month_positions.append((cpos, preceding[-1][1], day, 'continuation'))
+            month_positions.sort(key=lambda x: x[0])
 
     if not month_positions:
         return dates
